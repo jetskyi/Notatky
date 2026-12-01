@@ -26,6 +26,7 @@ final class MenuIcon extends View {
  case "search":c.drawCircle(10,10,6.8f,p);line(c,15,15,21,21);break;
  case "image":box(c,3,3,21,21,2);c.drawCircle(8,8,1.8f,p);path(c,3,18,9,12,13,16,17,10,21,14);break;
  case "backup":box(c,3,4,21,9,1);path(c,5,9,5,21,19,21,19,9);line(c,9,13,15,13);break;
+ case "customize":{line(c,3,6,21,6);line(c,3,12,21,12);line(c,3,18,21,18);p.setStyle(Paint.Style.FILL);c.drawRect(7,3,10,9,p);c.drawRect(15,9,18,15,p);c.drawRect(9,15,12,21,p);break;}
  case "theme":c.drawCircle(12,12,9,p);p.setStyle(Paint.Style.FILL);c.drawArc(3,3,21,21,-90,180,true,p);break;
  case "link":{c.save();c.rotate(-42,12,12);box(c,2,8,13,16,4);box(c,11,8,22,16,4);c.restore();break;}
  case "undo":path(c,4,10,10,4);path(c,4,10,10,15);Path t=new Path();t.moveTo(4,10);t.cubicTo(16,7,21,12,20,20);c.drawPath(t,p);break;

@@ -500,4 +500,7 @@
   <string name="draw_canvas">Холст для рисования</string>
   <string name="guide_anim_3_4">Выберите рисование вместо галереи. Нарисуйте обложку, настройте цвет и толщину, просмотрите результат и сохраните.</string>
     <string name="appearance_pixel">Cyberpunk Pixel (8-bit)</string>
+  <string name="palette_style">Стиль интерфейса</string>
+  <string name="palette_wheel">Цветовой круг</string>
+  <string name="palette_opacity">Непрозрачность</string>
 </resources>

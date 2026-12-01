@@ -500,4 +500,7 @@
   <string name="draw_canvas">Полотно для малювання</string>
   <string name="guide_anim_3_4">Виберіть малювання замість галереї. Намалюйте обкладинку, налаштуйте колір і товщину, перегляньте результат та збережіть.</string>
     <string name="appearance_pixel">Cyberpunk Pixel (8-bit)</string>
+  <string name="palette_style">Стиль інтерфейсу</string>
+  <string name="palette_wheel">Колірне коло</string>
+  <string name="palette_opacity">Непрозорість</string>
 </resources>
