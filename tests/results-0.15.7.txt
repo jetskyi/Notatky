@@ -1,0 +1,10 @@
+PASS 11 guide locale cases (4 languages, regional variants and Ukrainian fallback)
+PASS 89 device locale, manual preference, region and tutorial fallback checks
+PASS 25 manual/system language combinations and 3 source wiring checks
+PASS 384 translation keys in each of four locales
+PASS obsolete slideshow startup trigger and toggle absent
+PASS 296 lesson steps across 4 languages, 2 themes, 320px viewport; no JavaScript errors
+PASS pause/replay/manual steps and background timer suspension
+PASS video element is muted (codec/device playback not asserted)
+PASS GIF switches to static preview when hidden
+Android compilation and physical-device language switching not tested.

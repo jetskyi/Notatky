@@ -1,0 +1,4 @@
+package ua.notatky.app;
+public class AudioPlaybackRulesTest {
+ public static void main(String[] args){int n=0;for(int w=120;w<=1000;w+=5)for(int ms=0;ms<=10000;ms+=50){float left=48,right=w-45;float x=AudioPlaybackRules.thumb(left,right,ms,10000);float r=AudioPlaybackRules.ratio(x,left,right);if(Math.abs(r-ms/10000f)>.0001f||x<left||x>right)throw new AssertionError(w+" "+ms);n++;}String t="First paragraph\nSecond paragraph\nThird";int[] boundaries={0,16,33,t.length()};for(int p=0;p<=t.length();p++){int x=AudioPlaybackRules.paragraphPosition(t,p);boolean valid=false;for(int b:boundaries)if(b==x)valid=true;if(!valid)throw new AssertionError("paragraph "+x);n++;}if(AudioPlaybackRules.paragraphPosition("",0)!=0||AudioPlaybackRules.ratio(-2,10,20)!=0||AudioPlaybackRules.ratio(40,10,20)!=1)throw new AssertionError();System.out.println("PASS "+n+" coordinate / paragraph checks and boundary cases");}
+}

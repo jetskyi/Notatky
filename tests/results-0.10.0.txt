@@ -1,0 +1,85 @@
+Notatky 0.10.0 — host JVM regression tests
+PASS Java 17 syntax: 23 files (not Android compilation)
+PASS Russian fuzzy title
+PASS exact count
+PASS Ukrainian typo
+PASS German reordered
+PASS unrelated
+PASS 2001 lines
+elapsed ms: 31
+PASS ониме -> Аниме
+PASS ониме -> Anime
+PASS аниме -> Anime
+PASS Anime -> аниме
+PASS бефендирихт -> Бефундберихт
+PASS бефендирихт -> Befundbericht
+PASS бефундберихт -> Befundbericht
+PASS тяжёлый рицарь -> тяжёлого рыцаря
+PASS наруто -> Naruto
+PASS римуру -> Rimuru
+PASS нотаток -> нотатки
+PASS нотаткы -> нотатки
+PASS Sprache Deutsche -> Deutsche Sprache
+PASS Mueller -> Müller
+PASS Strasse -> Straße
+PASS Naurto -> Naruto
+PASS reincar -> Reincar
+PASS ониме -> Аниме
+PASS café -> café
+PASS exact before approximate, all same-line results
+PASS exact-only mode
+PASS reject unrelated Latin words
+PASS reject unrelated Cyrillic words
+PASS no fuzzy numeric identifiers
+PASS distinct phrase tokens
+PASS no accidental cross-line fuzzy phrase
+PASS empty query
+PASS cancellation
+PASS 10003-line note
+Synthetic search elapsed ms: 76
+PASS actual export: target found (no personal content printed)
+Actual export search elapsed ms: 217
+PASS actual export: 668 separately parsed notes
+PASS prepared global search across 668 separate notes finds target
+Actual 668-note scan elapsed ms: 72
+Matching notes: 1 (not a precision measurement)
+PASS total: 32
+PASS 1212 month grids, leap years and 23/25-hour local days
+PASS 1100 clip ranges, 30-second source, invalid durations
+PASS contrast black/white, transparent themes, opposite stroke, grayscale threshold, split regions, 14544 sampling bounds
+PASS 675 crop bounds and 10 emoji limit/size rules
+PASS 288 visibility combinations; cancellation/reentry token; 301 crop values
+PASS UTF-8 whitespace and emoji
+PASS UTF-16 BOM
+PASS UTF-16LE explicit
+PASS UTF-16BE explicit
+PASS Windows-1251
+PASS literal separator, exact whitespace
+PASS explicit creation metadata
+PASS no inferred date
+PASS 2000 TXT archive entries and skipped binary
+PASS archive exact text
+PASS archive modification timestamp
+PASS invalid archive rejected
+PASS cancel archive
+PASS size limit
+PASS malformed explicit UTF-8 rejected
+PASS 2412 fixed six-row month grids and 4000 pin visibility cases
+PASS localized NBSP/narrow NBSP, CRLF and spaced dividers
+PASS body preserved
+PASS October date restored
+PASS September date restored
+PASS optional export heading and BOM
+PASS blank line in metadata
+PASS unrecognized MyNotes refused, no silent merge
+PASS one valid dated entry
+PASS three separate MyNotes entries
+PASS original first body
+PASS internal separator preserved
+PASS last body preserved
+PASS original date and time
+PASS ordinary note intact
+PASS explicit one-file mode intact
+PASS 2000 dated entries
+PASS 4009 pinned group visibility and reminder time/status combinations
+PASS video duration boundary and 6075 video crop cases

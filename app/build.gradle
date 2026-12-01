@@ -1,0 +1,42 @@
+plugins { id 'com.android.application' }
+def signingEnv = ['NOTATKY_KEYSTORE', 'NOTATKY_STORE_PASSWORD', 'NOTATKY_KEY_ALIAS', 'NOTATKY_KEY_PASSWORD']
+def hasReleaseSigning = signingEnv.every { System.getenv(it) }
+def migrationSigning = providers.gradleProperty('notatkyMigrationSigning').getOrElse('false') == 'true'
+if (migrationSigning && !hasReleaseSigning) throw new GradleException('Migration APK requires the permanent signing key.')
+def requestedCode = providers.gradleProperty('notatkyVersionCode').getOrElse('31')
+if (!(requestedCode ==~ /[1-9][0-9]*/) || requestedCode.toLong() > 2100000000L) {
+ throw new GradleException('notatkyVersionCode must be an integer from 1 to 2100000000')
+}
+android { namespace 'ua.notatky.app'; compileSdk 35
+ defaultConfig { applicationId 'ua.notatky.app'; minSdk 26; targetSdk 34; versionCode requestedCode.toInteger(); versionName '0.15.8' }
+ compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+ signingConfigs {
+  if (hasReleaseSigning) {
+   permanent {
+    storeFile file(System.getenv('NOTATKY_KEYSTORE'))
+    storePassword System.getenv('NOTATKY_STORE_PASSWORD')
+    keyAlias System.getenv('NOTATKY_KEY_ALIAS')
+    keyPassword System.getenv('NOTATKY_KEY_PASSWORD')
+   }
+  }
+ }
+ buildTypes {
+  debug {
+   // LOCAL transition APK: permanent key and run-as for restoring a complete data snapshot.
+   if (migrationSigning) signingConfig signingConfigs.permanent
+  }
+  release {
+   if (hasReleaseSigning) signingConfig signingConfigs.permanent
+   minifyEnabled false
+  }
+ }
+}
+
+dependencies { implementation "androidx.media3:media3-transformer:1.5.1"; implementation "androidx.media3:media3-effect:1.5.1" }
+
+// Never silently distribute an unsigned release or fall back to a debug key.
+gradle.taskGraph.whenReady { graph ->
+ if (graph.allTasks.any { it.project == project && it.name ==~ /(?i).*(assemble|bundle|package).*release.*/ } && !hasReleaseSigning) {
+  throw new GradleException('Release signing is missing. Set all NOTATKY_* signing environment variables; see handoff/SIGNING.md.')
+ }
+}

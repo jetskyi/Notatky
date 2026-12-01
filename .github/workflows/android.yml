@@ -1,36 +1,131 @@
 name: Build Android APK
 
-on: [workflow_dispatch, push]
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
 
 jobs:
-  build:
+  check:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
-
-      - name: Setup Android SDK
-        uses: android-actions/setup-android@v4
-
+      - uses: android-actions/setup-android@v4
       - uses: gradle/actions/setup-gradle@v4
+      - run: chmod +x gradlew
+      - run: sdkmanager 'platforms;android-35' 'build-tools;35.0.0'
+      - name: Compile Android application (no release secrets)
+        run: ./gradlew --no-daemon :app:assembleDebug
+      - name: Report existing Android lint findings
+        id: lint
+        continue-on-error: true
+        run: ./gradlew --no-daemon :app:lintDebug
+      - name: Summarize lint result
+        if: always()
+        env:
+          LINT_OUTCOME: ${{ steps.lint.outcome }}
+        run: echo "Android lint result is $LINT_OUTCOME. See Android-lint artifact; pre-existing findings are not fixed by this signing change." >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: always()
         with:
-          gradle-version: '8.9'
+          name: Android-lint
+          path: app/build/reports/lint-results-debug.*
 
-      - name: Extract project
-        run: unzip -o Notatky-Android-v0.15.8-source.zip
-
-      - name: Install Android SDK
-        run: sdkmanager 'platforms;android-35' 'build-tools;35.0.0'
-
-      - name: Build APK
-        working-directory: Notatky
-        run: gradle :app:assembleDebug
-
+  signed-apk:
+    needs: check
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    concurrency:
+      group: notatky-signed-releases
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: android-actions/setup-android@v4
+      - uses: gradle/actions/setup-gradle@v4
+      - run: chmod +x gradlew
+      - run: sdkmanager 'platforms;android-35' 'build-tools;35.0.0'
+      - name: Restore permanent signing key
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          STORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          CERT_SHA256: ${{ secrets.ANDROID_CERT_SHA256 }}
+        run: |
+          set -euo pipefail
+          for name in KEYSTORE_BASE64 STORE_PASSWORD KEY_ALIAS KEY_PASSWORD CERT_SHA256; do
+            if [ -z "${!name}" ]; then
+              echo "::error::Missing signing secret: $name. See handoff/SIGNING.md."
+              exit 1
+            fi
+          done
+          umask 077
+          printf '%s' "$KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/notatky-release.jks"
+      - name: Allocate increasing versionCode
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          code=$((100000 + GITHUB_RUN_NUMBER))
+          test "$code" -le 2100000000
+          previous=$(gh api --paginate "repos/$GITHUB_REPOSITORY/releases?per_page=100" --jq '.[].tag_name' | sed -n 's/^build-\([0-9][0-9]*\)$/\1/p' | sort -n | tail -1)
+          if [ -n "$previous" ] && [ "$code" -le "$previous" ]; then
+            echo "::error::Build $code is not newer than published $previous. Start a new workflow run."
+            exit 1
+          fi
+          echo "NOTATKY_VERSION_CODE=$code" >> "$GITHUB_ENV"
+      - name: Build signed release APK
+        env:
+          NOTATKY_KEYSTORE: ${{ runner.temp }}/notatky-release.jks
+          NOTATKY_STORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          NOTATKY_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          NOTATKY_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: ./gradlew --no-daemon :app:assembleRelease -PnotatkyVersionCode="$NOTATKY_VERSION_CODE"
+      - name: Verify signature, package and version
+        env:
+          EXPECTED_CERT: ${{ secrets.ANDROID_CERT_SHA256 }}
+        run: |
+          set -euo pipefail
+          apk=app/build/outputs/apk/release/app-release.apk
+          tools="$ANDROID_HOME/build-tools/35.0.0"
+          "$tools/apksigner" verify --verbose --print-certs "$apk" > "$RUNNER_TEMP/certificate.txt"
+          actual=$(sed -n 's/^Signer #1 certificate SHA-256 digest: //p' "$RUNNER_TEMP/certificate.txt" | tr '[:upper:]' '[:lower:]')
+          expected=$(printf '%s' "$EXPECTED_CERT" | tr -d ':[:space:]' | tr '[:upper:]' '[:lower:]')
+          test -n "$actual" && test "$actual" = "$expected"
+          "$tools/aapt" dump badging "$apk" > "$RUNNER_TEMP/badging.txt"
+          grep -q "package: name='ua.notatky.app' versionCode='$NOTATKY_VERSION_CODE'" "$RUNNER_TEMP/badging.txt"
+          mkdir -p dist
+          cp "$apk" "dist/Notatky-$NOTATKY_VERSION_CODE.apk"
+          cp "$RUNNER_TEMP/certificate.txt" dist/certificate.txt
+          (cd dist && sha256sum ./*.apk > SHA256SUMS.txt)
       - uses: actions/upload-artifact@v4
         with:
-          name: Notatky-APK
-          path: Notatky/app/build/outputs/apk/debug/app-debug.apk
+          name: Notatky-signed-${{ env.NOTATKY_VERSION_CODE }}
+          path: dist/
+          if-no-files-found: error
+      - name: Publish downloadable APK
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "build-$NOTATKY_VERSION_CODE" dist/* \
+            --target "$GITHUB_SHA" --title "Notatky · build $NOTATKY_VERSION_CODE" \
+            --notes "Signed APK built from $GITHUB_SHA. Package: ua.notatky.app. Back up your data before the first signing transition; see handoff/SIGNING.md."
+      - name: Remove temporary private key
+        if: always()
+        run: rm -f "$RUNNER_TEMP/notatky-release.jks"
+

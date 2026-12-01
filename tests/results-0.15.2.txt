@@ -1,0 +1,7 @@
+PASS 35616 coordinate / paragraph checks and boundary cases
+PASS 179 inline audio insertion, movement, Unicode offsets, masking and timing checks
+PASS Java syntax: 38 files (parse only)
+PASS localization: 355 matching keys in 5 resource sets
+PASS desktop SQLite undo/redo and migration regressions
+PASS desktop SQLite audio backup rollback and 200 MiB streaming regression
+Native Android build, actual playback and visual alignment: not verified (no SDK/emulator).
