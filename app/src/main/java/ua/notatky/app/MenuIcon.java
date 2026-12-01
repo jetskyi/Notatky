@@ -5,15 +5,16 @@ import android.view.View;
 
 /** Fixed-size, centered vector icons, independent of the installed text/emoji font. */
 final class MenuIcon extends View {
- private final String kind; private final int color; private final float size; private final Paint p=new Paint(Paint.ANTI_ALIAS_FLAG);
- MenuIcon(MainActivity a,String kind,int color,int dp){super(a);this.kind=kind;this.color=color;size=a.dp(a.iconSize(dp));setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);}
+ private final String kind; private final int color; private final float size; private final Paint p=new Paint(Paint.ANTI_ALIAS_FLAG); private final boolean retro; private final PixelGlyph pixels=new PixelGlyph();
+ MenuIcon(MainActivity a,String kind,int color,int dp){this(a,kind,color,dp,a.appearance.pixel());}
+ MenuIcon(MainActivity a,String kind,int color,int dp,boolean pixel){super(a);this.kind=kind;this.color=color;retro=pixel;size=a.dp(a.iconSize(dp));setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO); }
  private void path(Canvas c,float... xy){Path t=new Path();t.moveTo(xy[0],xy[1]);for(int i=2;i<xy.length;i+=2)t.lineTo(xy[i],xy[i+1]);c.drawPath(t,p);}
  private void line(Canvas c,float x,float y,float x2,float y2){c.drawLine(x,y,x2,y2,p);}
  private void box(Canvas c,float l,float t,float r,float b,float radius){c.drawRoundRect(l,t,r,b,radius,radius,p);}
- @Override protected void onDraw(Canvas c){super.onDraw(c);float s=Math.min(size,Math.min(getWidth(),getHeight()));c.save();c.translate((getWidth()-s)/2f,(getHeight()-s)/2f);c.scale(s/24,s/24);p.setColor(color);p.setStrokeWidth(1.8f);p.setStrokeCap(Paint.Cap.ROUND);p.setStrokeJoin(Paint.Join.ROUND);p.setStyle(Paint.Style.STROKE);
+ @Override protected void onDraw(Canvas output){super.onDraw(output);float s=Math.min(size,Math.min(getWidth(),getHeight()));Canvas c=retro?pixels.begin():output;c.save();if(!retro){c.translate((getWidth()-s)/2f,(getHeight()-s)/2f);c.scale(s/24,s/24);}p.setAntiAlias(!retro);p.setColor(color);p.setStrokeWidth(1.8f);p.setStrokeCap(Paint.Cap.ROUND);p.setStrokeJoin(Paint.Join.ROUND);p.setStyle(Paint.Style.STROKE);
  switch(kind){
  case "home":path(c,3,11,12,3,21,11,21,21,3,21,3,11);path(c,9,21,9,15,15,15,15,21);break;
- case "folder":{Path f=new Path();f.moveTo(3,5);f.lineTo(9,5);f.lineTo(12,8);f.lineTo(20,8);f.quadTo(22,8,22,10);f.lineTo(22,19);f.quadTo(22,21,20,21);f.lineTo(4,21);f.quadTo(2,21,2,19);f.lineTo(2,7);f.quadTo(2,5,3,5);f.close();c.drawPath(f,p);break;}
+ case "folder":{if(retro){PixelGlyph.folder(c,color);break;}Path f=new Path();f.moveTo(3,5);f.lineTo(9,5);f.lineTo(12,8);f.lineTo(20,8);f.quadTo(22,8,22,10);f.lineTo(22,19);f.quadTo(22,21,20,21);f.lineTo(4,21);f.quadTo(2,21,2,19);f.lineTo(2,7);f.quadTo(2,5,3,5);f.close();c.drawPath(f,p);break;}
  case "calendar":box(c,3,5,21,21,2);line(c,3,10,21,10);line(c,8,3,8,7);line(c,16,3,16,7);for(int y=14;y<=18;y+=4)for(int x=8;x<=16;x+=4)c.drawPoint(x,y,p);break;
  case "star":{Path f=new Path();for(int i=0;i<10;i++){double angle=-Math.PI/2+i*Math.PI/5;float r=i%2==0?10:4.5f,x=12+(float)Math.cos(angle)*r,y=12+(float)Math.sin(angle)*r;if(i==0)f.moveTo(x,y);else f.lineTo(x,y);}f.close();p.setStyle(Paint.Style.FILL);c.drawPath(f,p);break;}
  case "audio":path(c,9,17,9,5,20,3,20,15);c.drawOval(3,14,9,20,p);c.drawOval(14,12,20,18,p);break;
@@ -34,5 +35,5 @@ final class MenuIcon extends View {
  case "quick":path(c,13,2,4,14,11,14,10,22,20,10,13,10,13,2);break;
  case "info":c.drawCircle(12,12,9,p);line(c,12,11,12,17);c.drawPoint(12,7,p);break;
  default:box(c,4,4,20,20,3);break;
- }c.restore();}
+ }if(retro){p.setStyle(Paint.Style.FILL);p.setAlpha(150);if(kind.equals("calendar")){c.drawRect(7,12,9,13,p);c.drawRect(15,12,17,13,p);}else if(kind.equals("search")){c.drawRect(7,6,9,8,p);}p.setAlpha(255);}c.restore();if(retro)pixels.end(output,getWidth(),getHeight(),s);}
 }

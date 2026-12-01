@@ -9,7 +9,7 @@ import java.util.List;
 final class AppearanceHistory {
  static final int LIMIT=10;
  static final String DEFAULT="standard";
- static final List<String> PRESETS=Collections.unmodifiableList(Arrays.asList(DEFAULT,"blue","violet","green","rose","amber"));
+ static final List<String> PRESETS=Collections.unmodifiableList(Arrays.asList(DEFAULT,"blue","violet","green","rose","amber","pixel"));
  private final ArrayList<String> entries;
  private int cursor;
  AppearanceHistory(){entries=new ArrayList<>(Collections.singletonList(DEFAULT));}
@@ -46,6 +46,7 @@ final class AppearanceHistory {
   case "green" -> dark?0xffb3df85:0xff3d6c26;
   case "rose" -> dark?0xffffa7be:0xffa02e55;
   case "amber" -> dark?0xffffcc83:0xff80500d;
+  case "pixel" -> dark?0xff37ebf5:0xff006276;
   default -> dark?0xff61d8cc:0xff008579;
  };}
  // Keep the original FAB colour for the original style. Other presets use a dark fill for white glyphs.

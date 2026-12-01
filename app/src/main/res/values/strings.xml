@@ -499,4 +499,5 @@
   <string name="draw_color_invalid">Введіть колір у форматі #RGB або #RRGGBB.</string>
   <string name="draw_canvas">Полотно для малювання</string>
   <string name="guide_anim_3_4">Виберіть малювання замість галереї. Намалюйте обкладинку, налаштуйте колір і товщину, перегляньте результат та збережіть.</string>
+    <string name="appearance_pixel">Cyberpunk Pixel (8-bit)</string>
 </resources>

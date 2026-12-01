@@ -499,4 +499,5 @@
   <string name="draw_color_invalid">Введите цвет в формате #RGB или #RRGGBB.</string>
   <string name="draw_canvas">Холст для рисования</string>
   <string name="guide_anim_3_4">Выберите рисование вместо галереи. Нарисуйте обложку, настройте цвет и толщину, просмотрите результат и сохраните.</string>
+    <string name="appearance_pixel">Cyberpunk Pixel (8-bit)</string>
 </resources>
