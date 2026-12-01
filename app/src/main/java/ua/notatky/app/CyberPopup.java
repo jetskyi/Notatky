@@ -54,7 +54,7 @@ final class CyberPopup {
     int fill=checked?a.CARD:surface,ink=a.readableOn(checked?a.ACC:enabled?a.INK:a.MUT,fill);
     TextView row=item.isCheckable()?new CheckedTextView(a):new TextView(a);row.setText(item.getTitle());row.setTextSize(a.uiSize(enabled?15:13));a.face(row,!enabled||checked);row.setTextColor(ink);
     row.setGravity(Gravity.CENTER_VERTICAL|Gravity.START);row.setMinHeight(a.dp(enabled?48:36));row.setPadding(a.dp(12),a.dp(8),a.dp(12),a.dp(8));
-    if(row instanceof CheckedTextView check){int size=a.dp(Math.max(16,Math.min(28,a.iconSize(22))));check.setCheckMarkDrawable(new PixelCheck(size,a.readableOn(a.ACC,fill),fill,checked));check.setChecked(checked);check.setCheckMarkTintList(null);}
+    if(row instanceof CheckedTextView check){int size=a.dp(Math.max(16,Math.min(28,a.iconSize(22))));if(a.appearance.pixel()){check.setCheckMarkDrawable(new PixelCheck(size,a.readableOn(a.ACC,fill),fill,checked));check.setCheckMarkTintList(null);}else{check.setCheckMarkDrawable(checked?android.R.drawable.checkbox_on_background:android.R.drawable.checkbox_off_background);check.setCheckMarkTintList(ThemeUi.states(a));}check.setChecked(checked);}
     row.setEnabled(enabled);
     if(checked)row.setBackground(new RippleDrawable(ColorStateList.valueOf(a.dark?0x22ffffff:0x16000000),a.bg(fill,5),null));
     else if(enabled)row.setBackground(new RippleDrawable(ColorStateList.valueOf(a.dark?0x22ffffff:0x16000000),new ColorDrawable(surface),null));

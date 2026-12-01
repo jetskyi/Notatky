@@ -21,7 +21,7 @@ import java.util.Collections;
  }
  static void export(MainActivity a,Uri uri,Info info,int start,int end,java.util.function.Consumer<byte[]> success){
   int[] range=VideoRules.clip(info.duration,start,end);File dest;try{dest=File.createTempFile("notatky-cover-",".mp4",a.getCacheDir());if(!dest.delete())throw new IOException();}catch(IOException e){a.toast(a.tr(R.string.cover_error));return;}
-  ProgressDialog progress=new ProgressDialog(a);progress.setMessage(a.tr(R.string.clip_exporting));progress.setProgressStyle(ProgressDialog.STYLE_SPINNER);progress.setCancelable(true);
+  ProgressDialog progress=new ThemeUi.Progress(a);progress.setMessage(a.tr(R.string.clip_exporting));progress.setProgressStyle(ProgressDialog.STYLE_SPINNER);progress.setCancelable(true);
   boolean[] canceled={false};Transformer[] active={null};progress.setOnCancelListener(d->{canceled[0]=true;if(active[0]!=null)active[0].cancel();dest.delete();});
   try{MediaItem.Builder input=new MediaItem.Builder().setUri(uri);if(range[0]>0||range[1]<info.duration)input.setClippingConfiguration(new MediaItem.ClippingConfiguration.Builder().setStartPositionMs(range[0]).setEndPositionMs(range[1]).build());
    EditedMediaItem item=new EditedMediaItem.Builder(input.build()).setRemoveAudio(true).setEffects(new Effects(Collections.emptyList(),Collections.singletonList(Presentation.createForHeight(info.height)))).build();

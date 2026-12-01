@@ -395,7 +395,7 @@
   <string name="appearance_title">Кастомизация</string>
   <string name="appearance_hint">Сначала посмотрите изменения. Оформление изменится только после применения.</string>
   <string name="appearance_preview">Предварительный просмотр</string>
-  <string name="appearance_accent">Акцентный цвет</string>
+  <string name="appearance_accent">Основной цвет приложения</string>
   <string name="appearance_apply">Применить</string>
   <string name="appearance_history">История оформления</string>
   <string name="appearance_reset">Восстановить стандартный стиль</string>

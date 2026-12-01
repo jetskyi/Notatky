@@ -395,7 +395,7 @@
   <string name="appearance_title">Customization</string>
   <string name="appearance_hint">Preview your changes first. The app style changes only after you apply them.</string>
   <string name="appearance_preview">Preview</string>
-  <string name="appearance_accent">Accent color</string>
+  <string name="appearance_accent">Primary app colour</string>
   <string name="appearance_apply">Apply</string>
   <string name="appearance_history">Appearance history</string>
   <string name="appearance_reset">Restore default style</string>

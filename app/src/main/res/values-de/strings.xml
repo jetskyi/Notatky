@@ -395,7 +395,7 @@
   <string name="appearance_title">Anpassung</string>
   <string name="appearance_hint">Sehen Sie sich Änderungen zuerst an. Das Design ändert sich erst nach dem Anwenden.</string>
   <string name="appearance_preview">Vorschau</string>
-  <string name="appearance_accent">Akzentfarbe</string>
+  <string name="appearance_accent">Hauptfarbe der App</string>
   <string name="appearance_apply">Anwenden</string>
   <string name="appearance_history">Designverlauf</string>
   <string name="appearance_reset">Standarddesign wiederherstellen</string>
