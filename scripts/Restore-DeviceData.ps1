@@ -15,20 +15,16 @@ if ($confirmation -cne 'RESTORE') { throw 'Cancelled.' }
 $deviceArgs = if ($DeviceSerial) { @('-s', $DeviceSerial) } else { @() }
 & $Adb @deviceArgs shell am force-stop ua.notatky.app
 if ($LASTEXITCODE -ne 0) { throw 'Could not stop app.' }
-$start = New-Object Diagnostics.ProcessStartInfo
-$start.FileName = $Adb
-$start.Arguments = (($deviceArgs + @('shell','-T','run-as','ua.notatky.app','tar','-xf','-')) -join ' ')
-$start.UseShellExecute = $false
-$start.RedirectStandardInput = $true
-$start.RedirectStandardOutput = $true
-$start.RedirectStandardError = $true
-$start.CreateNoWindow = $true
-$process = [Diagnostics.Process]::Start($start)
-$errors = $process.StandardError.ReadToEndAsync()
-$output = $process.StandardOutput.ReadToEndAsync()
-$file = [IO.File]::OpenRead($InputFile)
-try { $file.CopyTo($process.StandardInput.BaseStream) } finally { $file.Dispose(); $process.StandardInput.Close() }
-$process.WaitForExit()
-if ($process.ExitCode -ne 0) { throw ('Restore failed: ' + $errors.GetAwaiter().GetResult()) }
+# Android tar on some devices cannot seek over this archive when reading a pipe.
+# Use a temporary regular file, then remove it even when extraction fails.
+$remoteFile = '/data/local/tmp/notatky-restore-' + [Guid]::NewGuid().ToString('N') + '.tar'
+try {
+    & $Adb @deviceArgs push $InputFile $remoteFile
+    if ($LASTEXITCODE -ne 0) { throw 'Could not transfer snapshot.' }
+    & $Adb @deviceArgs shell run-as ua.notatky.app tar -xf $remoteFile
+    if ($LASTEXITCODE -ne 0) { throw 'Snapshot extraction failed. Preserve the backups; do not delete any source data.' }
+} finally {
+    & $Adb @deviceArgs shell rm -f $remoteFile
+}
 Write-Output 'Snapshot extracted. Open the app, check ALL data, then update to the higher-versionCode release APK signed with the same permanent key.'
 Write-Output 'Re-enable notification and exact-alarm permissions in Android. Keep both backups and the old APK.'
