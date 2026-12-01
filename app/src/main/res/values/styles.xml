@@ -1,0 +1,4 @@
+<resources>
+ <style name="AppDark" parent="android:style/Theme.Material.NoActionBar"><item name="android:colorAccent">#61D8CC</item><item name="android:windowBackground">#303030</item><item name="android:statusBarColor">#303030</item><item name="android:navigationBarColor">#303030</item></style>
+ <style name="AppLight" parent="android:style/Theme.Material.Light.NoActionBar"><item name="android:colorAccent">#006C65</item><item name="android:windowBackground">#F0F0F0</item><item name="android:statusBarColor">#F0F0F0</item><item name="android:navigationBarColor">#F0F0F0</item></style>
+</resources>

@@ -1,0 +1,81 @@
+PASS 91 live tour state, actual action and restore checks
+PASS Russian fuzzy title
+PASS exact count
+PASS Ukrainian typo
+PASS German reordered
+PASS unrelated
+PASS 2001 lines
+elapsed ms: 34
+PASS ????? -> ?????
+PASS ????? -> Anime
+PASS ????? -> Anime
+PASS Anime -> ?????
+PASS ??????????? -> ????????????
+PASS ??????????? -> Befundbericht
+PASS ???????????? -> Befundbericht
+PASS ??????? ?????? -> ???????? ??????
+PASS ?????? -> Naruto
+PASS ?????? -> Rimuru
+PASS ??????? -> ???????
+PASS ??????? -> ???????
+PASS Sprache Deutsche -> Deutsche Sprache
+PASS Mueller -> M?ller
+PASS Strasse -> Stra?e
+PASS Naurto -> Naruto
+PASS reincar -> Reincar
+PASS ????? -> ?????
+PASS caf? -> cafe?
+PASS exact before approximate, all same-line results
+PASS exact-only mode
+PASS reject unrelated Latin words
+PASS reject unrelated Cyrillic words
+PASS no fuzzy numeric identifiers
+PASS distinct phrase tokens
+PASS no accidental cross-line fuzzy phrase
+PASS empty query
+PASS cancellation
+PASS 10003-line note
+Synthetic search elapsed ms: 87
+PASS total: 29
+PASS UTF-8 whitespace and emoji
+PASS UTF-16 BOM
+PASS UTF-16LE explicit
+PASS UTF-16BE explicit
+PASS Windows-1251
+PASS literal separator, exact whitespace
+PASS explicit creation metadata
+PASS no inferred date
+PASS 2000 TXT archive entries and skipped binary
+PASS archive exact text
+PASS archive modification timestamp
+PASS invalid archive rejected
+PASS cancel archive
+PASS size limit
+PASS malformed explicit UTF-8 rejected
+PASS 11 guide locale cases (4 languages, regional variants and Ukrainian fallback)
+PASS 1212 month grids, leap years and 23/25-hour local days
+PASS video duration boundary and 6075 video crop cases
+PASS contrast black/white, transparent themes, opposite stroke, grayscale threshold, split regions, 14544 sampling bounds
+PASS 675 crop bounds and 10 emoji limit/size rules
+PASS 288 visibility combinations; cancellation/reentry token; 301 crop values
+PASS 4009 pinned group visibility and reminder time/status combinations
+PASS 1100 clip ranges, 30-second source, invalid durations
+PASS 2412 fixed six-row month grids and 4000 pin visibility cases
+PASS three separate MyNotes entries
+PASS original first body
+PASS internal separator preserved
+PASS last body preserved
+PASS original date and time
+PASS ordinary note intact
+PASS explicit one-file mode intact
+PASS 2000 dated entries
+PASS localized NBSP/narrow NBSP, CRLF and spaced dividers
+PASS body preserved
+PASS October date restored
+PASS September date restored
+PASS optional export heading and BOM
+PASS blank line in metadata
+PASS unrecognized MyNotes refused, no silent merge
+PASS one valid dated entry
+PASS Java parse: 26 files (not Android compilation)
+PASS localized resources 4 287
