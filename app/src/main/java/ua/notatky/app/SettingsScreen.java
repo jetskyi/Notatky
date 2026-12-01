@@ -23,7 +23,7 @@ final class SettingsScreen {
   entry("language",a.tr(R.string.s081),names[current],a::languageSettings);
   String theme=Prefs.get(a,"theme","system");entry("theme",a.tr(R.string.s082),a.tr(theme.equals("dark")?R.string.s084:theme.equals("light")?R.string.s085:R.string.s083),()->a.choose(a.tr(R.string.s082),new String[]{a.tr(R.string.s083),a.tr(R.string.s084),a.tr(R.string.s085)},n->{Prefs.set(a,"theme",new String[]{"system","dark","light"}[n]);a.recreate();}));
   toggle(R.string.gif_setting,R.string.settings_animation_desc,a.gifEnabled(),on->{Prefs.set(a,"gif_covers",on?"on":"off");a.gifPreference=on;a.syncGifCovers();});
-  section(R.string.appearance_title);entry("theme",a.tr(R.string.appearance_title),a.tr(R.string.appearance_hint),()->a.showSettingsPage("appearance"));
+  section(R.string.appearance_title);entry("customize",a.tr(R.string.appearance_title),a.tr(R.string.appearance_hint),()->a.showSettingsPage("appearance"));
   section(R.string.quick_settings);entry("quick",a.tr(R.string.quick_settings),a.tr(R.string.quick_desc),()->a.showSettingsPage("quick"));
   section(R.string.notes_calendar);entry("calendar",a.tr(R.string.notes_calendar),a.tr(R.string.calendar_settings_desc),()->a.showSettingsPage("calendar"));
   section(R.string.guide_title);entry("play",a.tr(R.string.guide_title),a.tr(R.string.guide_all),()->a.showSettingsPage("guide"));entry("link",a.tr(R.string.connections),"",()->a.showSettingsPage("connections"));

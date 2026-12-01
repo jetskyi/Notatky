@@ -500,4 +500,7 @@
   <string name="draw_canvas">Zeichenfläche</string>
   <string name="guide_anim_3_4">Wählen Sie Zeichnen statt Galerie. Zeichnen Sie ein Titelbild, passen Sie Farbe und Stärke an, prüfen Sie die Vorschau und speichern Sie.</string>
     <string name="appearance_pixel">Cyberpunk Pixel (8-bit)</string>
+  <string name="palette_style">Oberflächenstil</string>
+  <string name="palette_wheel">Farbkreis</string>
+  <string name="palette_opacity">Deckkraft</string>
 </resources>

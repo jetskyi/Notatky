@@ -500,4 +500,7 @@
   <string name="draw_canvas">Drawing canvas</string>
   <string name="guide_anim_3_4">Choose drawing instead of the gallery. Draw a cover, adjust color and width, preview the result and save.</string>
     <string name="appearance_pixel">Cyberpunk Pixel (8-bit)</string>
+  <string name="palette_style">Interface style</string>
+  <string name="palette_wheel">Color wheel</string>
+  <string name="palette_opacity">Opacity</string>
 </resources>
