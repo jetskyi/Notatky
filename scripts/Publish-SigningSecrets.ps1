@@ -25,8 +25,18 @@ $secrets = @{
 try {
     foreach ($name in $secrets.Keys) {
         # Secret value goes through stdin, not command-line arguments or logs.
-        $secrets[$name] | & $Gh secret set $name --repo jetskyi/Notatky
-        if ($LASTEXITCODE -ne 0) { throw "Could not save $name. Check repository Actions secrets permissions." }
+        $start = New-Object Diagnostics.ProcessStartInfo
+        $start.FileName = (Get-Command $Gh).Source
+        $start.Arguments = "secret set $name --repo jetskyi/Notatky"
+        $start.UseShellExecute = $false
+        $start.RedirectStandardInput = $true
+        $start.CreateNoWindow = $true
+        $process = [Diagnostics.Process]::Start($start)
+        $bytes = [Text.Encoding]::UTF8.GetBytes($secrets[$name])
+        try { $process.StandardInput.BaseStream.Write($bytes, 0, $bytes.Length) }
+        finally { [Array]::Clear($bytes, 0, $bytes.Length); $process.StandardInput.Close() }
+        $process.WaitForExit()
+        if ($process.ExitCode -ne 0) { throw "Could not save $name. Check repository Actions secrets permissions." }
         Write-Output "Saved $name"
     }
     & $Gh secret list --repo jetskyi/Notatky
