@@ -12,7 +12,7 @@ media={k:'data:'+mime+';base64,'+base64.b64encode((assets/f).read_bytes()).decod
 def strings(lang):
  return {x.attrib['name']:''.join(x.itertext()).strip('"') for x in ET.parse(main/'res'/('values' if lang=='uk' else 'values-'+lang)/'strings.xml').getroot() if x.tag=='string'}
 def doc(lang,dark,topic):
- s=strings(lang); d=dict(lang=lang,dark=dark,topic=topic,title=s[titles[topic]],description=s[desc[topic]],labels={k:s[k] for k in keys},tips=[s[tip_key(topic,i)] for i in range(4 if topic==3 else 3)])
+ s=strings(lang); d=dict(lang=lang,dark=dark,topic=topic,title=s[titles[topic]],description=s[desc[topic]],labels={k:s[k] for k in keys},tips=[s[tip_key(topic,i)] for i in range(5 if topic==0 else 10 if topic==7 else 5 if topic==3 else 3)])
  if topic==3:d.update(media)
  return html.replace('/*__GUIDE_DATA__*/',json.dumps(d,ensure_ascii=False).replace('<','\\u003c'))
 if __name__=='__main__':
@@ -25,7 +25,7 @@ if __name__=='__main__':
    for dark in [True,False]:
     for topic in range(len(titles)):
      page.goto('about:blank');page.set_content(doc(lang,dark,topic));assert page.locator('html').get_attribute('lang')==lang
-     for step in range(4 if topic==3 else 3):
+     for step in range(5 if topic==0 else 10 if topic==7 else 5 if topic==3 else 3):
       assert page.locator('#phone [data-target]').count()==1,(lang,topic,step)
       geometry=page.evaluate('''() => {let a=document.querySelector('[data-target]').getBoundingClientRect(),b=document.getElementById('pointer').getBoundingClientRect(),f=document.getElementById('phone').getBoundingClientRect();return {dx:Math.abs((a.left+a.right-b.left-b.right)/2),dy:Math.abs((a.top+a.bottom-b.top-b.bottom)/2),inside:a.left>=f.left-1&&a.right<=f.right+1&&a.top>=f.top-1&&a.bottom<=f.bottom+1}}''')
       assert geometry['dx']<0.6 and geometry['dy']<0.6 and geometry['inside'],(lang,topic,step,geometry)

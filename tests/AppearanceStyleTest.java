@@ -1,0 +1,11 @@
+package ua.notatky.app;
+public final class AppearanceStyleTest {
+ static int checks;static void check(boolean b){if(!b)throw new AssertionError("check "+(checks+1));checks++;}
+ public static void main(String[] args){AppearanceStyle s=AppearanceStyle.standard("standard");check(s.encode().equals("standard"));check(s.color(AppearanceStyle.BG,true)==0xff303030);check(s.color(AppearanceStyle.BG,false)==0xfff0f0f0);
+ for(int role=0;role<AppearanceStyle.ROLES;role++){AppearanceStyle n=s.color(role,"A1B2C3");check(AppearanceStyle.parse(n.encode()).color(role,false)==0xffa1b2c3);check(AppearanceStyle.parse(n.encode()).color(role,true)==0xffa1b2c3);check(n.color(role,"-").encode().equals(s.encode()));}
+ for(String hex:new String[]{"#f0a","f0a","#F0A","  F0A  "})check(AppearanceStyle.hex(hex).equals("FF00AA"));check(AppearanceStyle.hex("F351").equals("FF335511"));check(AppearanceStyle.hex("#AABBCCFF").equals("AABBCC"));check(AppearanceStyle.hex("00000000").equals("00000000"));for(String v:new String[]{"#","zzzzzz","12345","1234567","##fff",""})check(AppearanceStyle.hex(v)==null);
+ check(s.color(AppearanceStyle.BG,"FF000000").color(AppearanceStyle.BG,true)==s.color(AppearanceStyle.BG,true));check(s.color(AppearanceStyle.BG,"FF000080").color(AppearanceStyle.BG,true)==0xff981818);
+ check(AppearanceStyle.readable(0xff00ff00)==0xff111111);check(AppearanceStyle.readable(0xff101010)==0xffffffff);check(AppearanceStyle.contrast(0xff000000,0xffffffff)>20.9);check(s.color(AppearanceStyle.TEXT,"FFFFFF").color(AppearanceStyle.CARD,"FFFFFF").readableRole(AppearanceStyle.TEXT,AppearanceStyle.CARD,true)==0xff111111);
+ AppearanceHistory h=new AppearanceHistory();String a=s.sizes(125,175,140).type("serif",1).encode(),b=s.color(AppearanceStyle.FOLDER,"33FF00").encode();check(h.apply(a));check(h.apply(b));check(h.undo());check(h.current().equals(a));check(h.redo());check(h.reset());check(h.undo());check(h.current().equals(b));check(AppearanceHistory.decode(h.encode()).encode().equals(h.encode()));check(AppearanceStyle.parse(s.sizes(200,100,100).encode())==null);check(AppearanceStyle.parse(s.type("../unsafe",0).encode())==null);check(AppearanceStyle.parse(s.type("file-"+"a".repeat(64),0).encode())!=null);
+ System.out.println("PASS "+checks+" appearance style checks");}
+}
