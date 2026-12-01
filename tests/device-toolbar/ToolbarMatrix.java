@@ -19,6 +19,7 @@ public class ToolbarMatrix extends Instrumentation {
  @Override public void onStart(){Bundle result=new Bundle();MainActivity a=null;int passed=0;try{
   Context c=getTargetContext();check(c.getPackageName().equals("ua.notatky.toolbarcheck"),"Test package only");
   File output=new File(c.getExternalFilesDir(null),"toolbar-matrix");output.mkdirs();
+  android.accessibilityservice.AccessibilityServiceInfo info=getUiAutomation().getServiceInfo();info.flags|=android.accessibilityservice.AccessibilityServiceInfo.FLAG_RETRIEVE_INTERACTIVE_WINDOWS|android.accessibilityservice.AccessibilityServiceInfo.FLAG_INCLUDE_NOT_IMPORTANT_VIEWS;getUiAutomation().setServiceInfo(info);
   Bitmap image=Bitmap.createBitmap(640,480,Bitmap.Config.ARGB_8888);Canvas canvas=new Canvas(image);canvas.drawColor(0xff87a9b5);Paint p=new Paint();p.setColor(0xffe6ce9c);canvas.drawCircle(320,240,130,p);ByteArrayOutputStream bytes=new ByteArrayOutputStream();image.compress(Bitmap.CompressFormat.PNG,100,bytes);byte[] photo=bytes.toByteArray(),gif=asset("guide/cat.gif"),video=asset("guide/example.mp4");
   for(String language:new String[]{"uk","ru","en","de"})for(String theme:new String[]{"light","dark"}){
    c.getSharedPreferences("preferences",0).edit().putString("language",language).putString("theme",theme).putString("live_tour_v1","done").commit();
@@ -35,7 +36,8 @@ public class ToolbarMatrix extends Instrumentation {
    for(int kind=0;kind<3;kind++){
     final int media=kind;runOnMainSync(()->{Covers covers=new Covers(activity);if(media==2)covers.showVideo(id,video);else covers.show(id,media==0?photo:gif);});
     waitForIdleSync();Thread.sleep(700);
-    List<AccessibilityNodeInfo> nodes=new ArrayList<>();buttons(getUiAutomation().getRootInActiveWindow(),nodes);check(nodes.size()==3,"Expected three viewer buttons, got "+nodes.size());
+    List<AccessibilityNodeInfo> nodes=new ArrayList<>();buttons(getUiAutomation().getRootInActiveWindow(),nodes);
+    if(nodes.size()!=3){Bitmap failure=getUiAutomation().takeScreenshot();if(failure!=null)try(FileOutputStream file=new FileOutputStream(new File(output,"failure.png"))){failure.compress(Bitmap.CompressFormat.PNG,100,file);}throw new AssertionError("Expected three viewer buttons, got "+nodes.size()+" root="+getUiAutomation().getRootInActiveWindow());}
     int[] strings={R.string.s018,R.string.cover_replace,R.string.cover_edit};Rect first=new Rect();nodes.get(0).getBoundsInScreen(first);int bottom=first.bottom;
     for(int i=0;i<3;i++){check(activity.tr(strings[i]).contentEquals(nodes.get(i).getText()),"Wrong translated label");Rect bounds=new Rect();nodes.get(i).getBoundsInScreen(bounds);check(Math.abs(bounds.width()-first.width())<=1,"Unequal viewer widths");check(bounds.top==first.top&&bounds.bottom==first.bottom,"Unequal viewer heights");check(nodes.get(i).isVisibleToUser()&&nodes.get(i).isClickable(),"Hidden/disabled control");bottom=Math.max(bottom,bounds.bottom);}
     Bitmap shot=getUiAutomation().takeScreenshot();check(shot!=null,"No screenshot");Bitmap toolbar=Bitmap.createBitmap(shot,0,Math.max(0,first.top-activity.dp(10)),shot.getWidth(),Math.min(shot.getHeight(),bottom+activity.dp(10))-Math.max(0,first.top-activity.dp(10)));
