@@ -499,4 +499,5 @@
   <string name="draw_color_invalid">Enter a color in #RGB or #RRGGBB format.</string>
   <string name="draw_canvas">Drawing canvas</string>
   <string name="guide_anim_3_4">Choose drawing instead of the gallery. Draw a cover, adjust color and width, preview the result and save.</string>
+    <string name="appearance_pixel">Cyberpunk Pixel (8-bit)</string>
 </resources>

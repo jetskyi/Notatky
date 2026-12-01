@@ -499,4 +499,5 @@
   <string name="draw_color_invalid">Farbe im Format #RGB oder #RRGGBB eingeben.</string>
   <string name="draw_canvas">Zeichenfläche</string>
   <string name="guide_anim_3_4">Wählen Sie Zeichnen statt Galerie. Zeichnen Sie ein Titelbild, passen Sie Farbe und Stärke an, prüfen Sie die Vorschau und speichern Sie.</string>
+    <string name="appearance_pixel">Cyberpunk Pixel (8-bit)</string>
 </resources>

@@ -28,7 +28,7 @@ final class Covers {
   LinearLayout controls=a.row();
   controls.setGravity(Gravity.CENTER_VERTICAL);
   controls.setPadding(a.dp(12),a.dp(10),a.dp(12),a.dp(10));
-  controls.setBackgroundColor(a.TOP);
+  if(a.appearance.pixel())controls.setBackground(a.bg(a.TOP,4));else controls.setBackgroundColor(a.TOP);
   int[] labels={R.string.s018,R.string.cover_replace,R.string.cover_edit};
   Runnable[] actions={done,replace,edit};
   for(int i=0;i<labels.length;i++){
