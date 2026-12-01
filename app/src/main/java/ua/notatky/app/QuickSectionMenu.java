@@ -33,6 +33,7 @@ final class QuickSectionMenu {
   }
   int create=actions.size();actions.add(()->new FolderEditor(a,null,0,0).open());menu.getMenu().add(4,create,200000,a.tr(R.string.new_folder));
   int settings=actions.size();actions.add(()->{a.rememberScroll();a.showSettingsPage("quick");});menu.getMenu().add(4,settings,200001,a.tr(R.string.quick_settings));
+  if(a.appearance.pixel()){CyberPopup.show(a,anchor,menu.getMenu(),false,n->{if(n>=0&&n<actions.size())actions.get(n).run();});return;}
   menu.setOnMenuItemClickListener(item->{int n=item.getItemId();if(n>=0&&n<actions.size()){actions.get(n).run();return true;}return false;});menu.show();
  }
 }

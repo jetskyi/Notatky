@@ -23,7 +23,7 @@ final class AppearanceScreen {
  private final AppearanceHistory history;
  private String draft;
  private LinearLayout preview, choices, custom;
- private Button apply,cancel,undo,redo,reset;
+ private Button apply,applyTop,cancel,undo,redo,reset;
  private final int[] names={R.string.appearance_standard,R.string.appearance_blue,R.string.appearance_violet,R.string.appearance_green,R.string.appearance_rose,R.string.appearance_amber,R.string.appearance_pixel};
  AppearanceScreen(MainActivity activity,LinearLayout content){a=activity;body=content;history=AppearancePrefs.load(a);draft=history.current();}
  private String label(String value){AppearanceStyle s=AppearanceStyle.parse(value);int index=AppearanceHistory.PRESETS.indexOf(s.preset);return a.tr(names[Math.max(0,index)])+(value.contains(";")?" · "+a.tr(R.string.appearance_custom):"");}
@@ -37,11 +37,21 @@ final class AppearanceScreen {
  private void active(Button button,boolean enabled){button.setEnabled(enabled);button.setAlpha(enabled?1f:.45f);}
  void show(){
   append(body,a.text(a.tr(R.string.appearance_hint),14,a.MUT),8);
+  // MainActivity.bar is outside the settings ScrollView, so Apply stays visible.
+  applyTop=action(R.string.appearance_apply,this::applyDraft);
+  applyTop.setSingleLine(true);applyTop.setMinWidth(0);applyTop.setMinimumWidth(0);
+  applyTop.setPadding(a.dp(8),0,a.dp(8),0);
+  applyTop.setTextSize(a.uiSize(14));applyTop.setTypeface(null,Typeface.BOLD);a.face(applyTop,true);
+  applyTop.setTextColor(a.readableOn(a.ACC,a.TOP));
+  applyTop.setBackgroundTintList(null);
+  applyTop.setBackground(new RippleDrawable(ColorStateList.valueOf(a.dark?0x22ffffff:0x16000000),null,new android.graphics.drawable.ColorDrawable(Color.WHITE)));
+  LinearLayout.LayoutParams headerAction=new LinearLayout.LayoutParams(-2,-1);
+  headerAction.setMarginEnd(a.dp(4));a.bar.addView(applyTop,headerAction);
   append(body,heading(R.string.appearance_preview),4);
   preview=a.column();append(body,preview,14);
   append(body,heading(R.string.palette_style),4);
   choices=a.column();append(body,choices,10);custom=a.column();append(body,custom,10);
-  apply=action(R.string.appearance_apply,()->{if(history.apply(draft))saveAndRefresh();});style(apply,true);
+  apply=action(R.string.appearance_apply,this::applyDraft);style(apply,true);
   cancel=action(R.string.s002,()->{draft=history.current();refreshDraft();});style(cancel,false);pair(cancel,apply);
   append(body,heading(R.string.appearance_history),4);
   undo=action(R.string.undo_last,()->{if(draft.equals(history.current())&&history.undo())saveAndRefresh();});style(undo,false);
@@ -53,8 +63,9 @@ final class AppearanceScreen {
   preview.removeAllViews();preview.addView(sample(draft),new LinearLayout.LayoutParams(-1,-2));
   choices.removeAllViews();LinearLayout modes=a.row();for(String value:new String[]{"standard","pixel"}){int j=AppearanceHistory.PRESETS.indexOf(value);Button v=action(names[j],()->change(state().preset(value)));style(v,state().preset.equals(value));v.setSelected(state().preset.equals(value));LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,-2,1);if(value.equals("pixel"))lp.leftMargin=a.dp(8);modes.addView(v,lp);}append(choices,modes,6);
   Button accent=action(R.string.appearance_accent,()->colorDialog(AppearanceStyle.ACCENT));style(accent,false);GradientDrawable dot=a.bg(state().color(AppearanceStyle.ACCENT,a.dark),5);dot.setBounds(0,0,a.dp(22),a.dp(22));accent.setCompoundDrawablesRelative(dot,null,null,null);accent.setCompoundDrawablePadding(a.dp(6));append(choices,accent,4);
-  refreshCustom();boolean clean=draft.equals(history.current());active(apply,!clean);active(cancel,!clean);active(undo,clean&&history.canUndo());active(redo,clean&&history.canRedo());active(reset,!history.current().equals(AppearanceHistory.DEFAULT)||!clean);
+  refreshCustom();boolean clean=draft.equals(history.current());active(apply,!clean);active(applyTop,!clean);active(cancel,!clean);active(undo,clean&&history.canUndo());active(redo,clean&&history.canRedo());active(reset,!history.current().equals(AppearanceHistory.DEFAULT)||!clean);
  }
+ private void applyDraft(){if(history.apply(draft))saveAndRefresh();}
  private void saveAndRefresh(){AppearancePrefs.save(a,history);a.applyAppearance();a.showSettingsPage("appearance");}
  private void confirmReset(){LinearLayout content=a.column();content.setPadding(a.dp(16),a.dp(8),a.dp(16),a.dp(4));append(content,a.text(a.tr(R.string.appearance_reset_message),14,a.INK),8);append(content,sample(AppearanceHistory.DEFAULT),4);new AlertDialog.Builder(a).setTitle(R.string.appearance_reset_title).setView(content).setNegativeButton(R.string.s002,null).setPositiveButton(R.string.appearance_restore,(d,w)->{if(history.reset())saveAndRefresh();else{draft=history.current();refreshDraft();}}).show();}
  private static final int[] ROLES={R.string.appearance_bg,R.string.appearance_card,R.string.appearance_folder,R.string.appearance_top,R.string.appearance_bottom,R.string.appearance_text,R.string.appearance_heading,R.string.appearance_muted,R.string.appearance_icon,R.string.appearance_accent,R.string.appearance_divider,R.string.appearance_button};
