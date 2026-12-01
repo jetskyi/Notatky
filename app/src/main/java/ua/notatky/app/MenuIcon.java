@@ -6,7 +6,7 @@ import android.view.View;
 /** Fixed-size, centered vector icons, independent of the installed text/emoji font. */
 final class MenuIcon extends View {
  private final String kind; private final int color; private final float size; private final Paint p=new Paint(Paint.ANTI_ALIAS_FLAG);
- MenuIcon(MainActivity a,String kind,int color,int dp){super(a);this.kind=kind;this.color=color;size=a.dp(dp);setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);}
+ MenuIcon(MainActivity a,String kind,int color,int dp){super(a);this.kind=kind;this.color=color;size=a.dp(a.iconSize(dp));setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);}
  private void path(Canvas c,float... xy){Path t=new Path();t.moveTo(xy[0],xy[1]);for(int i=2;i<xy.length;i+=2)t.lineTo(xy[i],xy[i+1]);c.drawPath(t,p);}
  private void line(Canvas c,float x,float y,float x2,float y2){c.drawLine(x,y,x2,y2,p);}
  private void box(Canvas c,float l,float t,float r,float b,float radius){c.drawRoundRect(l,t,r,b,radius,radius,p);}
@@ -20,6 +20,7 @@ final class MenuIcon extends View {
  case "alarm":c.drawCircle(12,13,8,p);path(c,12,8,12,13,16,15);line(c,3,5,7,2);line(c,17,2,21,5);line(c,6,20,4,22);line(c,18,20,20,22);break;
  case "trash":path(c,4,6,20,6);path(c,9,6,9,3,15,3,15,6);path(c,6,6,7,21,17,21,18,6);line(c,10,10,10,17);line(c,14,10,14,17);break;
  case "settings":{Path t=new Path();for(int i=0;i<32;i++){double angle=i*Math.PI/16;float r=(i%4==0||i%4==3)?8:10.3f,x=12+(float)Math.cos(angle)*r,y=12+(float)Math.sin(angle)*r;if(i==0)t.moveTo(x,y);else t.lineTo(x,y);}t.close();c.drawPath(t,p);c.drawCircle(12,12,3.7f,p);break;}
+ case "check":path(c,4,12,9,17,20,6);break;
  case "plus":line(c,5,12,19,12);line(c,12,5,12,19);break;
  case "search":c.drawCircle(10,10,6.8f,p);line(c,15,15,21,21);break;
  case "image":box(c,3,3,21,21,2);c.drawCircle(8,8,1.8f,p);path(c,3,18,9,12,13,16,17,10,21,14);break;
