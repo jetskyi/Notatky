@@ -1,6 +1,6 @@
 # Notatky — исходники и постоянная подпись APK
 
-Актуальная импортированная версия: **0.15.8**. Исходники находятся в корне репозитория;
+Актуальная версия: **0.15.9**. Исходники находятся в корне репозитория;
 старые ZIP сохранены только как история. Вносите изменения в `app/`, а не в ZIP.
 
 GitHub Actions собирает исходники через Gradle Wrapper 8.9. После однократной настройки пяти
@@ -237,3 +237,10 @@ Tap the audio block to play or pause; drag or tap the seek line to change positi
 - Separated folder tabs and filters using consistent spacing, selected states, bounded ripple backgrounds and adaptive heights. Added spacing between the controls, note list and footer; list transitions now fade without shifting the list under the controls.
 - Animated lessons use centered vector toolbar icons and an independently animated touch ring. The ring is positioned using the actual target bounds and recalculated on layout changes; lesson scene changes no longer offset targets. First-launch live tour logic is unchanged.
 - Existing database, signing configuration, package ID and translations are unchanged. Version code 30. Host verification: `tests/results-0.15.8.txt`; native rendering and APK compilation still require Android testing.
+
+## 0.15.9 — Cover viewer toolbar
+
+- Applied the supplied toolbar patch to fullscreen photo, GIF and video viewers: three equal-width buttons, consistent spacing, at least 48dp touch targets, theme-aware fills/borders and ripple feedback.
+- Existing Ukrainian, Russian, English and German labels are retained. The light-theme primary text is darkened for readable contrast on its tinted background.
+- This release contains the toolbar patch only; changes from the separate historical 0.15.9 handoff archive are not included.
+- Package ID, SQLite schema, permanent signing key and automatic versionCode assignment are unchanged. See handoff/COVER-TOOLBAR-VERIFICATION.md for verification results.
