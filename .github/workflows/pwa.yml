@@ -35,6 +35,19 @@ jobs:
           for i in {1..20}; do curl -fsS http://127.0.0.1:8767/ >/dev/null && break; sleep 1; done
           PWA_APPEARANCE_PORT=8767 node pwa/browser-i18n.mjs
           PWA_APPEARANCE_PORT=8767 PWA_BROWSER=webkit node pwa/browser-i18n.mjs
+      - name: Android layout checks and screenshots
+        run: |
+          python3 -m http.server 8768 --directory pwa > /tmp/notatky-visual.log 2>&1 &
+          for i in {1..20}; do curl -fsS http://127.0.0.1:8768/ >/dev/null && break; sleep 1; done
+          PWA_APPEARANCE_PORT=8768 node pwa/browser-visual.mjs
+          PWA_APPEARANCE_PORT=8768 PWA_BROWSER=webkit node pwa/browser-visual.mjs
+      - name: Upload visual checks
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: visual-results
+          path: visual-results/
+          if-no-files-found: ignore
       - name: Browser integration checks
         id: browser
         run: |

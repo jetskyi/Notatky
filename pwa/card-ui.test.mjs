@@ -1,0 +1,1 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {dateParts} from './card-ui.mjs';test('card date shows localized full date, weekday and 24-hour time',()=>{const d=+new Date(2026,11,3,17,5);for(const l of ['uk','ru','en','de']){const f=dateParts(d,l);assert.match(f.day,/2026/);assert.match(f.detail,/17:05/);assert.ok(f.detail.length>6);}});
