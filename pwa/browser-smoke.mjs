@@ -15,8 +15,8 @@ try{
  await page.locator('#notes .note').waitFor();
  assert.equal(await page.locator('#notes .note strong').textContent(),'Migration smoke');
  await page.reload();await ready();await page.locator('#notes .note').click();
- assert.equal(await page.locator('#body').inputValue(),'Привіт, PWA');
- await page.locator('#body').fill('Edited text');await page.locator('#save').click();
+ assert.equal(await page.locator('#body').inputValue(),'Привіт, PWA');assert.equal(await page.locator('#body').getAttribute('readonly'),'');await page.locator('#editorEdit').click();
+ await page.locator('#body').fill('Edited text');await page.locator('#textUndo').click();assert.equal(await page.locator('#body').inputValue(),'Привіт, PWA');await page.locator('#textRedo').click();assert.equal(await page.locator('#body').inputValue(),'Edited text');await page.locator('#editorSearch').click();await page.locator('#innerSearch').fill('Migration');await page.locator('#nextHit').click();assert.equal(await page.locator('#title').evaluate(e=>e.selectionStart),0);await page.locator('#save').click();
  await page.locator('#notes .note').filter({hasText:'Edited text'}).waitFor();
  await page.locator('#undo').click();await page.locator('#notes .note').filter({hasText:'Привіт, PWA'}).waitFor();
  await page.locator('#redo').click();await page.locator('#notes .note').filter({hasText:'Edited text'}).waitFor();
