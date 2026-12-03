@@ -1,0 +1,3 @@
+// Android Store.saveFolder membership semantics, without copying notes.
+export function saveFolder(state,original,name,chosen){name=name.trim();const ids=new Set(chosen);if(!name||!ids.size)throw Error('Empty folder');if(name!==original&&state.notes.some(n=>n.folder===name))throw Error('Folder exists');for(const id of ids)if(!state.notes.some(n=>n.id===id&&!n.deleted))throw Error('Note missing');for(const n of state.notes){if(ids.has(n.id))n.folder=name;else if(original&&n.folder===original){if(!n.deleted)n.folder='';else n.folder=name;}}}
+export function folders(state){return [...new Set(state.notes.filter(n=>!n.deleted&&n.folder).map(n=>n.folder))].sort();}
