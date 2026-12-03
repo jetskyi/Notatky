@@ -9,7 +9,7 @@ try{
  const page=await context.newPage(),errors=[];
  page.on('pageerror',e=>errors.push(e.message));
  page.on('dialog',d=>d.accept());
- const ready=async()=>{await page.waitForFunction(()=>document.documentElement.dataset.ready==='true',null,{timeout:20000});};
+ const ready=async()=>{try{await page.waitForFunction(()=>document.documentElement.dataset.ready==='true',null,{timeout:20000});}catch(e){throw Error('Application startup failed: '+(await page.locator('#status').textContent())+'; '+errors.join('; '),{cause:e});}};
  await page.goto('http://127.0.0.1:8765/');await ready();
  await page.locator('#new').click();await page.locator('#title').fill('Migration smoke');await page.locator('#body').fill('Привіт, PWA');await page.locator('#save').click();
  await page.locator('#notes .note').waitFor();
@@ -22,7 +22,7 @@ try{
  await page.locator('#redo').click();await page.locator('#notes .note').filter({hasText:'Edited text'}).waitFor();
  await page.locator('#search').fill('Migration smoke');assert.equal(await page.locator('#notes .note').count(),1);await page.locator('#search').fill('');
  await page.locator('#settings').click();await page.locator('#language').selectOption('de');assert.equal(await page.locator('html').getAttribute('lang'),'de');await page.locator('#close').click();
- await page.locator('#calendarOpen').click();assert.equal(await page.locator('#calendarGrid .dayCell').count(),42);await page.locator('#calendarClose').click();
+ await page.locator('#settings').click();await page.locator('#theme').selectOption('dark');await page.waitForFunction(()=>document.documentElement.dataset.theme==='dark');await page.locator('#close').click();await page.locator('#calendarOpen').click();assert.equal(await page.locator('#calendarGrid .dayCell').count(),42);await page.locator('#calendarClose').click();
  await page.locator('#settings').click();const download=page.waitForEvent('download');await page.locator('#zipExport').click();assert.equal((await download).suggestedFilename(),'notatky-backup.zip');await page.locator('#close').click();
  if(engine===chromium){await page.waitForFunction(()=>!!navigator.serviceWorker.controller,null,{timeout:20000});await context.setOffline(true);await page.reload();await ready();await page.locator('#notes .note').filter({hasText:'Edited text'}).waitFor();await context.setOffline(false);}
  assert.deepEqual(errors,[]);

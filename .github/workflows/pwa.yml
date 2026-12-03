@@ -10,7 +10,7 @@ permissions:
   contents: read
 jobs:
   checks:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -28,4 +28,9 @@ jobs:
           python3 -m http.server 8765 --directory pwa > /tmp/notatky-http.log 2>&1 &
           for i in {1..20}; do curl -fsS http://127.0.0.1:8765/ >/dev/null && break; sleep 1; done
           node pwa/browser-smoke.mjs
+      - name: WebKit integration checks
+        if: always() && !cancelled()
+        run: |
+          python3 -m http.server 8765 --directory pwa > /tmp/notatky-webkit-http.log 2>&1 &
+          for i in {1..20}; do curl -fsS http://127.0.0.1:8765/ >/dev/null && break; sleep 1; done
           PWA_BROWSER=webkit node pwa/browser-smoke.mjs
