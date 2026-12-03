@@ -29,6 +29,12 @@ jobs:
           for i in {1..20}; do curl -fsS http://127.0.0.1:8766/ >/dev/null && break; sleep 1; done
           PWA_APPEARANCE_PORT=8766 node pwa/browser-appearance.mjs
           PWA_APPEARANCE_PORT=8766 PWA_BROWSER=webkit node pwa/browser-appearance.mjs
+      - name: Four-language integration checks
+        run: |
+          python3 -m http.server 8767 --directory pwa > /tmp/notatky-i18n.log 2>&1 &
+          for i in {1..20}; do curl -fsS http://127.0.0.1:8767/ >/dev/null && break; sleep 1; done
+          PWA_APPEARANCE_PORT=8767 node pwa/browser-i18n.mjs
+          PWA_APPEARANCE_PORT=8767 PWA_BROWSER=webkit node pwa/browser-i18n.mjs
       - name: Browser integration checks
         id: browser
         run: |
