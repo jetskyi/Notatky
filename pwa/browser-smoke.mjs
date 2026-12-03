@@ -36,6 +36,7 @@ try{
  await page.locator('#appearanceClose').click();await page.locator('#close').click();
  await page.locator('#settings').click();const download=page.waitForEvent('download');await page.locator('#zipExport').click();assert.equal((await download).suggestedFilename(),'notatky-backup.zip');await page.locator('#close').click();
  if(engine===chromium){await page.waitForFunction(()=>!!navigator.serviceWorker.controller,null,{timeout:20000});await context.setOffline(true);await page.reload();await ready();await page.locator('#notes .note').filter({hasText:'Edited text'}).waitFor();await context.setOffline(false);}
+ await page.locator('#new').click();await page.locator('#title').fill('Recovery test');await page.locator('#body').fill('Unsaved text');await page.reload();await ready();await page.locator('#recoveryBanner').waitFor();await page.locator('#recoverDraft').click();assert.equal(await page.locator('#title').inputValue(),'Recovery test');assert.equal(await page.locator('#body').inputValue(),'Unsaved text');await page.locator('#save').click();await page.locator('#notes .note').filter({hasText:'Recovery test'}).waitFor();
  assert.deepEqual(errors,[]);
  console.log('Browser smoke passed:',process.env.PWA_BROWSER||'chromium');
 }finally{await browser.close();}
