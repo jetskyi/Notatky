@@ -1,7 +1,7 @@
 // One durable chronology, with row-level deltas instead of whole media collections.
 const copy=x=>structuredClone(x);
 const eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
-const keys={notes:r=>String(r.id),cover_media:r=>r.note+':'+r.part,pwaAudio:r=>r.id};
+const keys={notes:r=>String(r.id),cover_media:r=>r.note+':'+r.part,pwaAudio:r=>r.id,reminders:r=>String(r.id),reminder_history:r=>r.reminder+':'+r.due};
 const rows=(s,k)=>new Map((s[k]||[]).map(r=>[keys[k](r),r]));
 const value=(s,k)=>s[k]??null;
 function journal(s){const h=s.pwaHistory;if(!h||!Array.isArray(h.past)||!Array.isArray(h.future))return {past:[],future:[],seq:0};const n=copy(h);let seq=Number(n.seq)||0;for(const p of n.past)if(!p.seq)p.seq=++seq;for(const p of [...n.future].reverse())if(!p.seq)p.seq=++seq;n.seq=Math.max(seq,...[...n.past,...n.future].map(p=>p.seq||0));return n;}

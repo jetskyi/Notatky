@@ -1,0 +1,11 @@
+import test from 'node:test';import assert from 'node:assert/strict';
+import {emptyBackup,addNote,setDeleted} from './core.mjs';
+import {duplicate,purge,RETENTION,dateRange,similarity} from './note-actions.mjs';
+import {record,step} from './history.mjs';
+import {saveReminder} from './calendar.mjs';
+test('duplicate preserves media and folder but not flags',()=>{const s=emptyBackup(),n=addNote(s,'body','title',1);Object.assign(n,{starred:1,pinned:1,folder:'A',photo:'YQ==',emoji:'😀'});s.cover_media.push({note:n.id,part:0,data:'YQ=='});const id=duplicate(s,n.id,2),c=s.notes.find(n=>n.id===id);assert.equal(c.folder,'A');assert.equal(c.photo,n.photo);assert.equal(c.pinned,0);assert.equal(c.starred,0);assert.equal(s.cover_media.filter(p=>p.note===id).length,1);});
+test('purge removes only expired notes and their media',()=>{const s=emptyBackup(),a=addNote(s),b=addNote(s);setDeleted(a,true,1);setDeleted(b,true,100);s.cover_media.push({note:a.id,part:0,data:'YQ=='});assert.equal(purge(s,{expired:true,now:RETENTION+1}),1);assert.deepEqual(s.notes.map(n=>n.id),[b.id]);assert.equal(s.cover_media.length,0);});
+test('date range includes whole last day',()=>{const [a,b]=dateRange('range','2026-12-01','2026-12-03');assert.equal(a,+new Date(2026,11,1));assert.equal(b,+new Date(2026,11,4));assert.throws(()=>dateRange('day','2026-02-30'));});
+test('emoji matching preserves Android variant and family semantics',()=>{assert.equal(similarity('👍🏻','👍'),100);assert.equal(similarity('🐈','🐱'),70);assert.equal(similarity('🐈','🚗'),0);});
+test('reminder creation can be undone and redone without recycling ids',()=>{const a=emptyBackup(),b=structuredClone(a);const r=saveReminder(b,{title:'Test',due:1000},0);record(a,b);assert.ok(step(b));assert.equal(b.reminders.length,0);assert.ok(step(b,true));assert.equal(b.reminders[0].id,r.id);assert.equal(b.pwaReminderFloor,r.id);});
+test('theme changes belong to appearance history',()=>{const a={notes:[],pwaTheme:'system'},b={notes:[],pwaTheme:'dark'};record(a,b,'appearance');assert.ok(step(b,false,'appearance'));assert.equal(b.pwaTheme,'system');assert.ok(step(b,true));assert.equal(b.pwaTheme,'dark');});
