@@ -9,6 +9,7 @@ import {setupAppearance,paintBackground,paintCard} from './appearance-ui.mjs';
 import {currentStyle} from './appearance.mjs';
 import {record,step,candidate} from './history.mjs';
 import {locale,t,tr,setLanguage,capture,translateStatic} from './i18n.mjs';
+import {setupTextImport} from './text-import-ui.mjs';
 const $=id=>document.getElementById(id);
 let dateFrom=0,dateTo=Infinity;
 let state,active=null,filter='all',waiting=null,busy=false;
@@ -33,6 +34,7 @@ function inner(step){const hits=find(searchable($('body').value),$('innerSearch'
 $('innerSearch').oninput=()=>{hitIndex=-1;const hits=find($('body').value,$('innerSearch').value,$('fuzzy').checked);$('hitCount').textContent=String(hits.length);};$('nextHit').onclick=()=>inner(1);$('prevHit').onclick=()=>{if(hitIndex<0)hitIndex=0;inner(-1);};$('fuzzy').checked=localStorage.getItem('notatky-fuzzy')!=='off';$('fuzzy').onchange=()=>{localStorage.setItem('notatky-fuzzy',$('fuzzy').checked?'on':'off');render();};$('folderFilter').onchange=render;
 function folderMembers(){const f=$('existingFolder').value;$('folderName').value=f;const out=$('folderMembers');out.replaceChildren();for(const n of state.notes.filter(n=>!n.deleted)){const l=document.createElement('label'),c=document.createElement('input');c.type='checkbox';c.value=String(n.id);c.checked=!!f&&n.folder===f;l.append(c,document.createTextNode(n.title||n.body.slice(0,80)||t('s027')));out.append(l);}}
 $('manageFolder').onclick=()=>{$('existingFolder').replaceChildren(new Option(t('new_folder'),''),...folders(state).map(f=>new Option(f,f)));folderMembers();$('foldersDialog').showModal();};$('existingFolder').onchange=folderMembers;$('closeFolder').onclick=()=>$('foldersDialog').close();$('saveFolder').onclick=async()=>{const ids=[...$('folderMembers').querySelectorAll('input:checked')].map(c=>Number(c.value));if(await commit(s=>saveFolder(s,$('existingFolder').value,$('folderName').value,ids))){$('foldersDialog').close();render();}};
+setupTextImport({getState:()=>state,commit,render});
 setupAudio({getState:()=>state,getActive:()=>active,persistDraft,commit,status});
 setupCovers({getState:()=>state,getActive:()=>active,persistDraft,commit,status});
 const calendar=setupCalendar({getState:()=>state,getActive:()=>active,persistDraft,commit,status,open,filterDate:(a,b)=>{dateFrom=a;dateTo=b;filter='all';$('folderFilter').value='';$('search').value='';$('clearDate').hidden=false;render();}});
