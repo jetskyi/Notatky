@@ -19,3 +19,13 @@ jobs:
       - run: for file in pwa/*.mjs pwa/*.js; do node --check "$file" || exit 1; done
       - run: node --test pwa/*.test.mjs
       - run: node -e "JSON.parse(require('fs').readFileSync('pwa/manifest.webmanifest','utf8'))"
+
+      - name: Install browser test runner
+        run: npm install --no-save --no-package-lock playwright@1.51.1
+      - run: npx playwright install --with-deps chromium webkit
+      - name: Browser integration checks
+        run: |
+          python3 -m http.server 8765 --directory pwa > /tmp/notatky-http.log 2>&1 &
+          for i in {1..20}; do curl -fsS http://127.0.0.1:8765/ >/dev/null && break; sleep 1; done
+          node pwa/browser-smoke.mjs
+          PWA_BROWSER=webkit node pwa/browser-smoke.mjs

@@ -4,11 +4,11 @@ const clone=x=>JSON.parse(JSON.stringify(x));
 export function readBackup(input){
  const x=typeof input==='string'?JSON.parse(input):clone(input);
  if(!x||!Number.isInteger(x.version)||x.version<1||x.version>8||!Array.isArray(x.notes)||!Array.isArray(x.reminders))throw Error('Unsupported backup');
- const ids=new Set();
+ const ids=new Set();if(x.pwaTheme!==undefined&&!['system','dark','light'].includes(x.pwaTheme))throw Error('Invalid theme');if(x.pwaAudio!==undefined&&!Array.isArray(x.pwaAudio))throw Error('Invalid audio list');
  x.notes=x.notes.map(n=>{
- if(!Number.isSafeInteger(n.id)||n.id<1||ids.has(n.id)||typeof n.body!=='string')throw Error('Invalid note');
+ if(!n||!Number.isSafeInteger(n.id)||n.id<1||ids.has(n.id)||typeof n.body!=='string')throw Error('Invalid note');
  ids.add(n.id);
- return {title:'',folder:'',emoji:'',photo:'',cropZoom:0,cropX:50,cropY:50,mediaKind:'',clipStart:0,clipEnd:0,starred:n.pinned||0,deletedAt:0,...n};
+ return {created:0,edited:0,pinned:0,deleted:0,title:'',folder:'',emoji:'',photo:'',cropZoom:0,cropX:50,cropY:50,mediaKind:'',clipStart:0,clipEnd:0,starred:n.pinned||0,deletedAt:0,...n};
  });
  for(const k of ['cover_media','reminder_history']){if(x[k]===undefined)x[k]=[];if(!Array.isArray(x[k]))throw Error('Invalid '+k);}
  x.noteIdFloor=Math.max(Number.isSafeInteger(x.noteIdFloor)?x.noteIdFloor:0,...x.notes.map(n=>n.id),0);
