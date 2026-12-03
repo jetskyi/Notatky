@@ -13,8 +13,8 @@ export function record(before,after,kind='notes'){
  const h=journal(before);h.past.push({kind,fields,seq:++h.seq});h.past.sort((a,b)=>a.seq-b.seq);h.past=h.past.slice(-10);h.future=[];after.pwaHistory=h;return true;
 }
 function actual(s,f){return f.id===undefined?value(s,f.key):rows(s,f.key).get(f.id)??null;}
-function matches(s,p,forward){return p.fields.every(f=>eq(actual(s,f),f[forward?'before':'after']));}
+function matches(s,p,forward){const indexes=new Map();return p.fields.every(f=>{let current;if(f.id===undefined)current=value(s,f.key);else{if(!indexes.has(f.key))indexes.set(f.key,rows(s,f.key));current=indexes.get(f.key).get(f.id)??null;}return eq(current,f[forward?'before':'after']);});}
 export function candidate(state,forward=false,kind=null){const h=state.pwaHistory,a=h?.[forward?'future':'past']||[];const indices=a.map((p,i)=>i).filter(i=>!kind||a[i].kind===kind);if(!indices.length)return -1;indices.sort((i,j)=>forward?(a[i].seq??-i)-(a[j].seq??-j):(a[j].seq??j)-(a[i].seq??i));const i=indices[0];return matches(state,a[i],forward)?i:-1;}
-export function step(state,forward=false,kind=null){const h=journal(state);const src=forward?h.future:h.past,dst=forward?h.past:h.future;const view={...state,pwaHistory:h};const i=candidate(view,forward,kind);if(i<0)return false;const p=src[i];for(const f of p.fields){const v=f[forward?'after':'before'];if(f.id===undefined){if(v===null)delete state[f.key];else state[f.key]=copy(v);}else{const a=state[f.key]??=[],j=a.findIndex(r=>keys[f.key](r)===f.id);if(v===null){if(j>=0)a.splice(j,1);}else if(j>=0)a[j]=copy(v);else a.push(copy(v));state[f.key]=a;}}
- src.splice(i,1);dst.push(p);state.pwaHistory=h;return true;
+export function step(state,forward=false,kind=null){const h=journal(state);const src=forward?h.future:h.past,dst=forward?h.past:h.future;const view={...state,pwaHistory:h};const i=candidate(view,forward,kind);if(i<0)return false;const p=src[i],changed=new Map();for(const f of p.fields){const v=f[forward?'after':'before'];if(f.id===undefined){if(v===null)delete state[f.key];else state[f.key]=copy(v);}else{if(!changed.has(f.key))changed.set(f.key,rows(state,f.key));const map=changed.get(f.key);if(v===null)map.delete(f.id);else map.set(f.id,copy(v));}}
+ for(const [key,map] of changed)state[key]=[...map.values()];src.splice(i,1);dst.push(p);state.pwaHistory=h;return true;
 }

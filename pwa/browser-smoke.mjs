@@ -5,7 +5,7 @@ const engine=process.env.PWA_BROWSER==='webkit'?webkit:chromium;
 const browser=await engine.launch({headless:true});
 try{
  const context=await browser.newContext({viewport:{width:390,height:844},acceptDownloads:true});
- await context.addInitScript(()=>localStorage.setItem('notatky-tour-done','yes'));
+ await context.addInitScript(()=>{if(window===window.top)localStorage.setItem('notatky-tour-done','yes');});
  const page=await context.newPage(),errors=[];
  page.on('pageerror',e=>errors.push(e.message));
  page.on('dialog',d=>d.accept());
@@ -57,14 +57,14 @@ try{
  await page.locator('#folderMembers .folderMember').filter({hasText:'Recovery test'}).locator('button').click();
  await page.locator('#saveFolder').click();await page.locator('#foldersDialog').waitFor({state:'hidden'});
  await page.locator('#settings').click();const zipDownload=page.waitForEvent('download');await page.locator('#zipExport').click();const archive=await zipDownload;const archivePath=await archive.path();
- await page.locator('#import').setInputFiles({name:'notatky-backup.zip',mimeType:'application/zip',buffer:await (await import('node:fs/promises')).readFile(archivePath)});await page.locator('#close').click();
+ await page.locator('#import').setInputFiles({name:'notatky-backup.zip',mimeType:'application/zip',buffer:await (await import('node:fs/promises')).readFile(archivePath)});await page.waitForFunction(()=>document.querySelector('#import').files.length===0);await page.locator('#close').click();
  await page.locator('#notes .note.covered').filter({hasText:'Recovery test'}).waitFor();
  await page.locator('#notes .note.covered').filter({hasText:'Recovery test'}).click();await page.locator('#audioBlocks .audioCard').waitFor();
  assert.equal(await page.locator('#audioBlocks .audioCard strong').textContent(),'test.wav');
  await page.locator('#editorMore').click();await page.locator('#noteLayout').click();assert.match(await page.locator('#layoutScope').inputValue(),/^n[0-9]+$/);await page.locator('#appearanceClose').click();await page.locator('#back').click();
  // A stale tab must never overwrite a newer committed note.
  const second=await context.newPage();await second.goto('http://127.0.0.1:8765/');await second.waitForFunction(()=>document.documentElement.dataset.ready==='true');
- await page.locator('#new').click();await page.locator('#title').fill('First tab');await second.locator('#new').click();await second.locator('#title').fill('Second tab draft');assert.equal(await page.evaluate(()=>Object.keys(localStorage).filter(k=>k.startsWith('notatky-recovery-v1:')).length),2);await page.locator('#save').click();await page.locator('#notes .note').filter({hasText:'First tab'}).waitFor();
+ await page.locator('#new').click();await page.locator('#title').fill('First tab');await second.locator('#new').click();await second.locator('#title').fill('Second tab draft');for(const [p,title] of [[page,'First tab'],[second,'Second tab draft']])await p.waitForFunction(title=>{const key='notatky-recovery-v1:'+sessionStorage.getItem('notatky-tab-id');return JSON.parse(localStorage.getItem(key)||'null')?.title===title;},title);assert.notEqual(await page.evaluate(()=>sessionStorage.getItem('notatky-tab-id')),await second.evaluate(()=>sessionStorage.getItem('notatky-tab-id')));await page.locator('#save').click();await page.locator('#notes .note').filter({hasText:'First tab'}).waitFor();
  await second.locator('#save').click();await second.locator('#conflictBanner').waitFor();
  await second.locator('#reloadConflict').click();await second.waitForFunction(()=>document.documentElement.dataset.ready==='true');await second.locator('#recoveryBanner').waitFor();await second.locator('#recoverDraft').click();await second.locator('#save').click();
  await second.locator('#notes .note').filter({hasText:'First tab'}).waitFor();await second.locator('#notes .note').filter({hasText:'Second tab draft'}).waitFor();await second.close();
