@@ -26,7 +26,7 @@ close:'<path d="M5 5 19 19M19 5 5 19"/>',
 more:'<path d="M12 5h.01M12 12h.01M12 19h.01" stroke-width="3"/>',
 pin:'<path d="M8 3H16L15 10 19 14V16H5V14L9 10ZM12 16V22"/>',
 edit:'<path d="m4 20 1-5L16 4 20 8 9 19ZM13 7 17 11"/>',
-left:'<path d="m15 5-7 7 7 7"/>',right:'<path d="m9 5 7 7-7 7"/>'
+up:'<path d="m5 15 7-7 7 7"/>',down:'<path d="m5 9 7 7 7-7"/>',left:'<path d="m15 5-7 7 7 7"/>',right:'<path d="m9 5 7 7-7 7"/>'
 };paths.redo='<g transform="translate(24 0) scale(-1 1)">'+paths.undo+'</g>';
 const pixelFolder='<g fill="currentColor" stroke="none"><path opacity=".27" d="M3 5H9V7H20V10H3Z"/><path opacity=".73" d="M3 4H9V5H11V6H20V7H21V10H20V7H11V6H9V5H3V12H2V5H3Z"/><path opacity=".125" d="M4 10H20V19H4Z"/><path d="M4 9H20V10H21V19H20V20H4V19H3V10H4ZM4 10V19H20V10Z" fill-rule="evenodd"/><path opacity=".63" d="M6 12H12V13H6ZM6 15H8V16H6ZM9 15H11V16H9ZM16 16H19V17H16Z"/><path d="M16 14H19V15H16Z"/></g>';
 export function icon(name){const el=document.createElementNS('http://www.w3.org/2000/svg','svg');el.setAttribute('viewBox','0 0 24 24');el.setAttribute('fill','none');el.setAttribute('stroke','currentColor');el.setAttribute('stroke-width','1.8');el.setAttribute('stroke-linecap','round');el.setAttribute('stroke-linejoin','round');el.setAttribute('aria-hidden','true');el.classList.add('appIcon');el.innerHTML=name==='folder'?'<g class="smoothGlyph">'+paths.folder+'</g><g class="pixelGlyph">'+pixelFolder+'</g>':paths[name]||paths.info;return el;}

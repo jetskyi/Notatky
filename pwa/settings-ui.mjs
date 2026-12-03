@@ -1,0 +1,12 @@
+// SettingsScreen.java: section headings, icon tiles, titles and explanatory text.
+import {icon} from './icons.mjs';import {t} from './i18n.mjs';
+const $=id=>document.getElementById(id);
+const rows={appearanceOpen:['customize','appearance_title','appearance_hint'],quickSettings:['quick','quick_settings','quick_desc'],homeOptionsOpen:['more','s034'],calendarSettingsOpen:['calendar','notes_calendar','calendar_settings_desc'],tourReplay:['play','tour_replay','tour_replay_desc'],guideOpen:['play','guide_title','guide_all'],connectionsOpen:['link','connections'],settingsUndo:['undo','undo_last'],settingsRedo:['redo','redo_last'],txtOpen:['backup'],txtExport:['backup'],zipExport:['backup'],export:['backup'],storageProtect:['info'],installOpen:['plus'],aboutOpen:['info','about_title']};
+export function setupSettingsVisual(api){for(const [id,[kind,key,desc]] of Object.entries(rows)){const b=$(id),words=document.createElement('span'),title=document.createElement('span'),summary=document.createElement('small'),tile=document.createElement('span'),arrow=document.createElement('span');tile.className='settingTile';tile.append(icon(kind));words.className='settingWords';title.className='settingTitle';if(key)title.dataset.key=key;title.textContent=b.textContent.trim();summary.className='settingDescription';if(desc)summary.dataset.key=desc;summary.hidden=!desc;arrow.className='settingArrow';arrow.append(icon('right'));words.append(title,summary);b.classList.add('settingsRow');b.replaceChildren(tile,words,arrow);}
+function localize(){for(const el of document.querySelectorAll('#prefs [data-key],#calendarSettingsDialog [data-key]'))el.textContent=t(el.dataset.key);}
+const calendarPairs=[['settingsCalendarMarks','calendarMarks'],['settingsCalendarLegend','calendarLegend']];
+$('calendarSettingsOpen').onclick=()=>{for(const [setting,actual] of calendarPairs)$(setting).checked=$(actual).checked;$('calendarSettingsDialog').showModal();};
+$('calendarSettingsClose').onclick=()=>$('calendarSettingsDialog').close();
+for(const [setting,actual] of calendarPairs)$(setting).onchange=()=>{$(actual).checked=$(setting).checked;$(actual).dispatchEvent(new Event('change'));};
+for(const [id,forward] of [['settingsUndo',false],['settingsRedo',true]])$(id).onclick=async()=>{if(await api.historyStep(forward)){$('prefs').close();}};
+return {localize,refresh(){for(const [id,forward] of [['settingsUndo',false],['settingsRedo',true]])$(id).disabled=!api.canHistory(forward);}};}
