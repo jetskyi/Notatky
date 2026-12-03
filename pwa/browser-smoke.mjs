@@ -68,6 +68,18 @@ try{
  await second.locator('#save').click();await second.locator('#conflictBanner').waitFor();
  await second.locator('#reloadConflict').click();await second.waitForFunction(()=>document.documentElement.dataset.ready==='true');await second.locator('#recoveryBanner').waitFor();await second.locator('#recoverDraft').click();await second.locator('#save').click();
  await second.locator('#notes .note').filter({hasText:'First tab'}).waitFor();await second.locator('#notes .note').filter({hasText:'Second tab draft'}).waitFor();await second.close();
+
+ await page.reload();await ready();
+ await page.locator('#settings').click();await page.locator('#txtOpen').click();
+ await page.locator('#txtFiles').setInputFiles({name:'imported.txt',mimeType:'text/plain',buffer:Buffer.from('Imported first\n\n────────\n\nImported second')});
+ await page.locator('#txtPrepare').click();await page.waitForFunction(()=>document.querySelectorAll('#txtPreview article').length===2);await page.locator('#txtApply').click();await page.waitForFunction(()=>document.querySelector('#txtPreview').children.length===0);await page.locator('#txtClose').click();await page.locator('#close').click();
+ await page.locator('#notes .note').filter({hasText:'Imported first'}).waitFor();
+ await page.locator('#notes .note').filter({hasText:'Imported first'}).click();await page.locator('#noteReminder').click();await page.locator('#reminderTitle').fill('Browser reminder');await page.locator('#reminderSave').click();await page.locator('#reminderEdit').waitFor({state:'hidden'});await page.locator('#back').click();
+ await page.locator('#drawerOpen').click();await page.locator('#drawerRows .drawerRow').nth(4).click();await page.locator('#reminderList').filter({hasText:'Browser reminder'}).waitFor();await page.locator('#remindersClose').click();
+ await page.locator('#notes .note').filter({hasText:'Imported second'}).click();await page.locator('#trash').click();await page.locator('#editor').waitFor({state:'hidden'});
+ await page.locator('#sectionTitle').click();await page.locator('#quickSwitch [data-filter=trash]').click();await page.locator('#notes .note').filter({hasText:'Imported second'}).click();await page.locator('#trash').click();await page.locator('#editor').waitFor({state:'hidden'});await page.locator('#sectionTitle').click();await page.locator('#quickSwitch [data-filter=all]').click();
+ await page.locator('#notes .note').filter({hasText:'Imported second'}).waitFor();
+ for(const width of [320,390,1280]){await page.setViewportSize({width,height:844});assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'home overflow at '+width);}
  assert.deepEqual(errors,[]);
  console.log('Browser smoke passed:',process.env.PWA_BROWSER||'chromium');
 }finally{await browser.close();}
