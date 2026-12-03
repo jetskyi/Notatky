@@ -24,3 +24,5 @@ body{font-family:var(--app-font,system-ui);font-weight:var(--app-weight,400);fon
 [data-preset=pixel] .note.covered{box-shadow:inset 0 0 0 2px var(--acc)}
 #editor:has(.noteBackdrop[style*="data:image"]) #title,#editor:has(.noteBackdrop[style*="data:image"]) .textSegment{background:transparent}
 @media(max-width:440px){.colorRow{grid-template-columns:minmax(0,1fr) 40px minmax(60px,84px) 36px 36px}.colorRow label{overflow-wrap:anywhere}.appearanceActions strong{font-size:.9em}#appearancePreview{top:64px;max-height:36dvh}.sampleCard{min-height:min(var(--note-height),160px)}}
+
+.appIcon .pixelGlyph{display:none}[data-preset=pixel] .appIcon .pixelGlyph{display:inline}[data-preset=pixel] .appIcon .smoothGlyph{display:none}.groupToggle .appIcon{margin-inline-end:6px;color:var(--folder)}

@@ -1,0 +1,4 @@
+// Unsaved appearance changes are independent of durable global history.
+export function draftHistory(initial,limit=30){const copy=x=>structuredClone(x);let present=copy(initial),past=[],future=[],last=null;
+ return {reset(value){present=copy(value);past=[];future=[];last=null;},record(value,group=null,now=Date.now()){if(JSON.stringify(value)===JSON.stringify(present))return false;if(!group||!last||last.group!==group||now-last.at>450){past.push(copy(present));if(past.length>limit)past.shift();}present=copy(value);future=[];last=group?{group,at:now}:null;return true;},canUndo(){return past.length>0;},canRedo(){return future.length>0;},step(forward=false){const src=forward?future:past,dst=forward?past:future;if(!src.length)return null;dst.push(copy(present));present=src.pop();last=null;return copy(present);}};
+}

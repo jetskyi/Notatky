@@ -23,6 +23,17 @@ try{
  await page.locator('#search').fill('Migration smoke');assert.equal(await page.locator('#notes .note').count(),1);await page.locator('#search').fill('');
  await page.locator('#settings').click();await page.locator('#language').selectOption('de');assert.equal(await page.locator('html').getAttribute('lang'),'de');await page.locator('#close').click();
  await page.locator('#settings').click();await page.locator('#theme').selectOption('dark');await page.waitForFunction(()=>document.documentElement.dataset.theme==='dark');await page.locator('#close').click();await page.locator('#calendarOpen').click();assert.equal(await page.locator('#calendarGrid .dayCell').count(),42);await page.locator('#calendarClose').click();
+ await page.locator('#settings').click();await page.locator('#appearanceOpen').click();
+ await page.locator('#appearancePreset').selectOption('pixel');
+ assert.equal(await page.locator('#appearancePreview').getAttribute('data-preset'),'pixel');
+ await page.locator('#appearanceUndo').click();
+ assert.equal(await page.locator('#appearancePreview').getAttribute('data-preset'),'standard');
+ await page.locator('#appearanceRedo').click();
+ assert.equal(await page.locator('#appearancePreview').getAttribute('data-preset'),'pixel');
+ await page.locator('#appearanceApply').click();await page.waitForFunction(()=>document.documentElement.dataset.preset==='pixel');
+ await page.locator('#appearanceUndo').click();await page.waitForFunction(()=>document.documentElement.dataset.preset==='standard');
+ await page.locator('#appearanceRedo').click();await page.waitForFunction(()=>document.documentElement.dataset.preset==='pixel');
+ await page.locator('#appearanceClose').click();await page.locator('#close').click();
  await page.locator('#settings').click();const download=page.waitForEvent('download');await page.locator('#zipExport').click();assert.equal((await download).suggestedFilename(),'notatky-backup.zip');await page.locator('#close').click();
  if(engine===chromium){await page.waitForFunction(()=>!!navigator.serviceWorker.controller,null,{timeout:20000});await context.setOffline(true);await page.reload();await ready();await page.locator('#notes .note').filter({hasText:'Edited text'}).waitFor();await context.setOffline(false);}
  assert.deepEqual(errors,[]);
