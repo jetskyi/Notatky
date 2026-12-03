@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="preview_media_only">Показать только изображение</string>
+  <string name="preview_with_text">Показать с текстом</string>
+  <string name="preview_media_hint">Изображение без текста и затемнения. Это только предварительный просмотр.</string>
+  <string name="preview_note_title">Моя заметка</string>
+  <string name="undo_global_confirm">Отменить последнее сохранённое действие с заметками или оформлением?</string>
+  <string name="preview_live_hint">Анимированная обложка в предварительном просмотре. Видео без звука.</string>
+</resources>

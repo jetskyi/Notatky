@@ -26,6 +26,7 @@ final class AppearanceHistory {
   if(entries.size()>LIMIT+1){entries.remove(0);cursor--;}
   return true;
  }
+ boolean discardRedo(){if(!canRedo())return false;while(entries.size()>cursor+1)entries.remove(entries.size()-1);return true;}
  boolean reset(){return apply(DEFAULT);}
  boolean undo(){if(!canUndo())return false;cursor--;return true;}
  boolean redo(){if(!canRedo())return false;cursor++;return true;}

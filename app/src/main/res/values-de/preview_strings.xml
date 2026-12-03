@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="preview_media_only">Nur Bild anzeigen</string>
+  <string name="preview_with_text">Mit Text anzeigen</string>
+  <string name="preview_media_hint">Bild ohne Text und Abdunklung. Dies ist nur eine Vorschau.</string>
+  <string name="preview_note_title">Meine Notiz</string>
+  <string name="undo_global_confirm">Die letzte gespeicherte Notiz- oder Designaktion rückgängig machen?</string>
+  <string name="preview_live_hint">Animiertes Titelbild in der Vorschau. Video ohne Ton.</string>
+</resources>
