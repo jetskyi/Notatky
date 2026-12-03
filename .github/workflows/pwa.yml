@@ -17,5 +17,5 @@ jobs:
         with:
           node-version: '22'
       - run: node --check pwa/app.mjs && node --check pwa/sw.js
-      - run: node --test pwa/core.test.mjs
+      - run: node --test pwa/*.test.mjs
       - run: node -e "JSON.parse(require('fs').readFileSync('pwa/manifest.webmanifest','utf8'))"
