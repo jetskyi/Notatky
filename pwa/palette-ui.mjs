@@ -1,0 +1,13 @@
+import {hex} from './appearance.mjs';
+import {t} from './i18n.mjs';
+const $=id=>document.getElementById(id);
+export function hsv(h,s,v){const f=n=>{const k=(n+h/60)%6;return Math.round(255*(v-v*s*Math.max(0,Math.min(k,4-k,1))));};return [f(5),f(3),f(1)].map(n=>n.toString(16).padStart(2,'0')).join('').toUpperCase();}
+function toHSV(c){const [r,g,b]=[0,2,4].map(i=>parseInt(c.slice(i,i+2),16)/255),v=Math.max(r,g,b),d=v-Math.min(r,g,b);return [d?((v===r?(g-b)/d:v===g?(b-r)/d+2:(r-g)/d+4)*60+360)%360:0,v?d/v:0,v];}
+export function setupPalette(){let h=0,s=1,v=1,a=100,apply=null;const wheel=$('paletteWheel'),ctx=wheel.getContext('2d');wheel.width=wheel.height=240;const im=ctx.createImageData(240,240);for(let y=0;y<240;y++)for(let x=0;x<240;x++){const dx=x-120,dy=y-120,r=Math.hypot(dx,dy)/118,i=(y*240+x)*4;if(r>1)continue;const c=hsv((Math.atan2(dy,dx)*180/Math.PI+360)%360,r,1);[0,2,4].forEach((j,k)=>im.data[i+k]=parseInt(c.slice(j,j+2),16));im.data[i+3]=255;}
+function value(){return hsv(h,s,v)+(a===100?'':Math.round(a*255/100).toString(16).padStart(2,'0').toUpperCase());}
+function draw(){ctx.putImageData(im,0,0);const rad=h*Math.PI/180;ctx.beginPath();ctx.arc(120+Math.cos(rad)*s*118,120+Math.sin(rad)*s*118,6,0,Math.PI*2);ctx.strokeStyle='#000';ctx.lineWidth=4;ctx.stroke();ctx.strokeStyle='#fff';ctx.lineWidth=2;ctx.stroke();$('paletteHex').value='#'+value();$('paletteSwatch').style.backgroundColor='#'+value();$('paletteBrightness').value=Math.round(v*100);$('paletteSaturation').value=Math.round(s*100);$('paletteOpacity').value=a;$('paletteHue').value=Math.round(h);}
+function pick(e){const r=wheel.getBoundingClientRect(),x=(e.clientX-r.left)*240/r.width-120,y=(e.clientY-r.top)*240/r.height-120;h=(Math.atan2(y,x)*180/Math.PI+360)%360;s=Math.min(1,Math.hypot(x,y)/118);draw();}
+wheel.onpointerdown=e=>{wheel.setPointerCapture(e.pointerId);pick(e);};wheel.onpointermove=e=>{if(wheel.hasPointerCapture(e.pointerId))pick(e);};for(const [id,fn] of [['paletteHue',n=>h=n%360],['paletteSaturation',n=>s=n/100],['paletteBrightness',n=>v=n/100],['paletteOpacity',n=>a=n]])$(id).oninput=()=>{fn(Number($(id).value));draw();};
+function load(c){[h,s,v]=toHSV(c);a=c.length===8?Math.round(parseInt(c.slice(6),16)*100/255):100;draw();}
+$('paletteHex').onchange=()=>{const c=hex($('paletteHex').value);if(c)load(c);else $('paletteHex').value='#'+value();};$('paletteCancel').onclick=()=>$('paletteDialog').close();$('paletteApply').onclick=()=>{const c=hex($('paletteHex').value);if(!c)return;apply?.(c);$('paletteDialog').close();};
+return (initial,callback,alpha=true)=>{apply=callback;$('paletteOpacity').disabled=!alpha;load(hex(initial)||'000000');if(!alpha){a=100;draw();}$('paletteDialog').showModal();};}
