@@ -37,6 +37,31 @@ try{
  await page.locator('#settings').click();const download=page.waitForEvent('download');await page.locator('#zipExport').click();assert.equal((await download).suggestedFilename(),'notatky-backup.zip');await page.locator('#close').click();
  if(engine===chromium){await page.waitForFunction(()=>!!navigator.serviceWorker.controller,null,{timeout:20000});await context.setOffline(true);await page.reload();await ready();await page.locator('#notes .note').filter({hasText:'Edited text'}).waitFor();await context.setOffline(false);}
  await page.locator('#new').click();await page.locator('#title').fill('Recovery test');await page.locator('#body').fill('Unsaved text');await page.reload();await ready();await page.locator('#recoveryBanner').waitFor();await page.locator('#recoverDraft').click();assert.equal(await page.locator('#title').inputValue(),'Recovery test');assert.equal(await page.locator('#body').inputValue(),'Unsaved text');await page.locator('#save').click();await page.locator('#notes .note').filter({hasText:'Recovery test'}).waitFor();
+
+ // Exercise real media imports, membership changes and a complete ZIP restore.
+ await page.locator('#notes .note').filter({hasText:'Recovery test'}).click();
+ await page.locator('#editorEdit').click();
+ await page.locator('#emojiCover').click();await page.locator('#emojiGrid button').first().waitFor();
+ await page.locator('#emojiGrid button').first().click();await page.locator('#emojiSave').click();
+ await page.locator('#emojiDialog').waitFor({state:'hidden'});
+ await page.locator('#mediaCover').click();
+ const png=await page.evaluate(()=>{const c=document.createElement('canvas');c.width=120;c.height=40;const ctx=c.getContext('2d');ctx.fillStyle='#387c8d';ctx.fillRect(0,0,120,40);return c.toDataURL('image/png').split(',')[1];});
+ await page.locator('#mediaFile').setInputFiles({name:'cover.png',mimeType:'image/png',buffer:Buffer.from(png,'base64')});
+ await page.locator('#coverPreview img').waitFor();await page.locator('#coverSave').click();await page.locator('#coverDialog').waitFor({state:'hidden'});
+ const wav=Buffer.alloc(44+16000);wav.write('RIFF',0);wav.writeUInt32LE(wav.length-8,4);wav.write('WAVEfmt ',8);wav.writeUInt32LE(16,16);wav.writeUInt16LE(1,20);wav.writeUInt16LE(1,22);wav.writeUInt32LE(8000,24);wav.writeUInt32LE(16000,28);wav.writeUInt16LE(2,32);wav.writeUInt16LE(16,34);wav.write('data',36);wav.writeUInt32LE(16000,40);
+ await page.locator('#audioFile').setInputFiles({name:'test.wav',mimeType:'audio/wav',buffer:wav});
+ await page.locator('#audioBlocks .audioCard').waitFor();await page.locator('#save').click();
+ await page.locator('#notes .note.covered').waitFor();
+ await page.locator('#drawerOpen').click();await page.locator('#drawerRows .drawerRow').nth(5).click();
+ await page.locator('#folderName').fill('Media folder');
+ await page.locator('#folderMembers .folderMember').filter({hasText:'Recovery test'}).locator('button').click();
+ await page.locator('#saveFolder').click();await page.locator('#foldersDialog').waitFor({state:'hidden'});
+ await page.locator('#settings').click();const zipDownload=page.waitForEvent('download');await page.locator('#zipExport').click();const archive=await zipDownload;const archivePath=await archive.path();
+ await page.locator('#import').setInputFiles({name:'notatky-backup.zip',mimeType:'application/zip',buffer:await (await import('node:fs/promises')).readFile(archivePath)});await page.locator('#close').click();
+ await page.locator('#notes .note.covered').filter({hasText:'Recovery test'}).waitFor();
+ await page.locator('#notes .note.covered').filter({hasText:'Recovery test'}).click();await page.locator('#audioBlocks .audioCard').waitFor();
+ assert.equal(await page.locator('#audioBlocks .audioCard strong').textContent(),'test.wav');
+ await page.locator('#back').click();
  assert.deepEqual(errors,[]);
  console.log('Browser smoke passed:',process.env.PWA_BROWSER||'chromium');
 }finally{await browser.close();}
