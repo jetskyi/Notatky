@@ -1,5 +1,6 @@
 // Vector geometry ported from Android MenuIcon.java, in its original 24x24 coordinate space.
 const paths={
+menu:'<path d="M4 6H20M4 12H20M4 18H20"/>',
 home:'<path d="M3 11 12 3 21 11V21H3ZM9 21V15H15V21"/>',
 folder:'<path d="M3 5H9L12 8H20Q22 8 22 10V19Q22 21 20 21H4Q2 21 2 19V7Q2 5 3 5Z"/>',
 calendar:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10H21M8 3V7M16 3V7M8 14h.01M12 14h.01M16 14h.01M8 18h.01M12 18h.01M16 18h.01"/>',
