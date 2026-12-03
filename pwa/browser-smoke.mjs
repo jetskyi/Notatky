@@ -64,8 +64,8 @@ try{
  await page.locator('#back').click();
  // A stale tab must never overwrite a newer committed note.
  const second=await context.newPage();await second.goto('http://127.0.0.1:8765/');await second.waitForFunction(()=>document.documentElement.dataset.ready==='true');
- await page.locator('#new').click();await page.locator('#title').fill('First tab');await page.locator('#save').click();await page.locator('#notes .note').filter({hasText:'First tab'}).waitFor();
- await second.locator('#new').click();await second.locator('#title').fill('Second tab draft');await second.locator('#save').click();await second.locator('#conflictBanner').waitFor();
+ await page.locator('#new').click();await page.locator('#title').fill('First tab');await second.locator('#new').click();await second.locator('#title').fill('Second tab draft');assert.equal(await page.evaluate(()=>Object.keys(localStorage).filter(k=>k.startsWith('notatky-recovery-v1:')).length),2);await page.locator('#save').click();await page.locator('#notes .note').filter({hasText:'First tab'}).waitFor();
+ await second.locator('#save').click();await second.locator('#conflictBanner').waitFor();
  await second.locator('#reloadConflict').click();await second.waitForFunction(()=>document.documentElement.dataset.ready==='true');await second.locator('#recoveryBanner').waitFor();await second.locator('#recoverDraft').click();await second.locator('#save').click();
  await second.locator('#notes .note').filter({hasText:'First tab'}).waitFor();await second.locator('#notes .note').filter({hasText:'Second tab draft'}).waitFor();await second.close();
  assert.deepEqual(errors,[]);
