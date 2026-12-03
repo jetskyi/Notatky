@@ -11,6 +11,7 @@ import {record,step,candidate} from './history.mjs';
 import {locale,t,tr,setLanguage,capture,translateStatic} from './i18n.mjs';
 import {setupTextImport} from './text-import-ui.mjs';
 import {setupTour} from './tour.mjs';
+import {setupGuide} from './guide.mjs';
 const $=id=>document.getElementById(id);
 let dateFrom=0,dateTo=Infinity;
 let state,active=null,filter='all',waiting=null,busy=false;
@@ -37,6 +38,7 @@ function folderMembers(){const f=$('existingFolder').value;$('folderName').value
 $('manageFolder').onclick=()=>{$('existingFolder').replaceChildren(new Option(t('new_folder'),''),...folders(state).map(f=>new Option(f,f)));folderMembers();$('foldersDialog').showModal();};$('existingFolder').onchange=folderMembers;$('closeFolder').onclick=()=>$('foldersDialog').close();$('saveFolder').onclick=async()=>{const ids=[...$('folderMembers').querySelectorAll('input:checked')].map(c=>Number(c.value));if(await commit(s=>saveFolder(s,$('existingFolder').value,$('folderName').value,ids))){$('foldersDialog').close();render();}};
 setupTextImport({getState:()=>state,commit,render});
 setupAudio({getState:()=>state,getActive:()=>active,persistDraft,commit,status});
+setupGuide();
 const tour=setupTour({status});
 setupCovers({getState:()=>state,getActive:()=>active,persistDraft,commit,status,onSaved:(type,id)=>tour.signal(type,id)});
 const calendar=setupCalendar({getState:()=>state,getActive:()=>active,persistDraft,commit,status,open,onSaved:id=>tour.signal('reminder',id),filterDate:(a,b)=>{dateFrom=a;dateTo=b;filter='all';$('folderFilter').value='';$('search').value='';$('clearDate').hidden=false;render();}});
