@@ -25,7 +25,7 @@ try{
  await page.locator('#settings').click();await page.locator('#theme').selectOption('dark');await page.waitForFunction(()=>document.documentElement.dataset.theme==='dark');await page.locator('#close').click();await page.locator('#calendarOpen').click();assert.equal(await page.locator('#calendarGrid .dayCell').count(),42);await page.locator('#calendarClose').click();
  await page.locator('#settings').click();await page.locator('#appearanceOpen').click();
  await page.locator('#appearancePreset').selectOption('pixel');
- assert.equal(await page.locator('#appearancePreview').getAttribute('data-preset'),'pixel');
+ assert.equal(await page.locator('#appearancePreview').getAttribute('data-preset'),'pixel');await page.waitForFunction(()=>document.querySelector('.sampleCard').style.getPropertyValue('--cyber-frame').includes('data:image/svg'));
  await page.locator('#appearanceUndo').click();
  assert.equal(await page.locator('#appearancePreview').getAttribute('data-preset'),'standard');
  await page.locator('#appearanceRedo').click();

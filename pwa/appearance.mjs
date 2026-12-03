@@ -30,3 +30,8 @@ export function backgroundSpec(s,id=0){const a=s.backgrounds.split('~');return s
 export function setBackground(s,id,values){if(values&&!validSpec(values,bgLimits))throw Error('Invalid background');const a=s.backgrounds.split('~');if(!id)a[0]=(values||[0,25,1,0,0,50,50]).join(':');else{if(!Number.isSafeInteger(id)||id<1)throw Error('Invalid note');const i=a.findIndex((v,i)=>i>0&&v.startsWith(id+'='));if(i>=0)a.splice(i,1);if(values)a.push(id+'='+values.join(':'));}if(a.length>1501||a.join('~').length>65536)throw Error('Background limit');s.backgrounds=a.join('~');}
 export function safeOpacity(requested,base,...fgs){for(let i=Math.min(100,Math.max(0,requested));i>0;i--){const lo=lum(mix(base,'000000',i/100)),hi=lum(mix(base,'FFFFFF',i/100));if(fgs.every(f=>{const l=lum(f),n=Math.max(lo,Math.min(hi,l));return (Math.max(l,n)+.05)/(Math.min(l,n)+.05)>=4.5;}))return i;}return 0;}
 export function readable(fg,bg){return accessible(fg,bg);}
+
+// Resolve foreground roles against the actual surface, without rewriting the chosen palette.
+export function surfaceColors(p){const out={};for(const [surface,index] of [['bg',0],['card',1],['top',3],['bottom',4],['button',11],['section',10]])for(const [role,r] of [['ink',5],['title',6],['mut',7],['icon',8],['acc',9],['folder',2]])out[surface+'-'+role]=accessible(p[r],p[index]);out['fab-ink']=accessible('FFFFFF',p[11]);return out;}
+// CyberFrame.java: accents must remain visible against the chosen surface.
+export function frameColors(surface,accent,secondary){const a=contrast(accent,surface)>=2?accent:accessible(accent,surface),m=contrast(secondary,surface)>=2?secondary:accessible(secondary,surface);return {accent:a,secondary:m,low:mix(surface,a,.33),low2:mix(surface,m,.25)};}
