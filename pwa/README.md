@@ -25,3 +25,7 @@ No accounts, server sync or automatic APK data migration. Use backup files for m
 ## Performance
 
 The home list mounts 64 rows at a time (headers count as rows), with automatic continuation near the end and a keyboard-accessible Show more button. Normal snippets use the Android 240/12000-character limits; full-text mode remains unbounded. Search reuses a bounded per-query word cache and localized date formatters. Media lookup is indexed per immutable state snapshot; thumbnails decode lazily and simultaneous animated covers are capped at eight. The 3000-note browser scenario measures startup/search and verifies access to the oldest note. IndexedDB still writes a single backup snapshot; no unverified storage schema migration is performed here.
+
+## Android backup compatibility gate
+
+Synthetic fixtures are derived from the Android Store.java and AudioArchive.java schema at build 100058: v1/v8 JSON and an independent DEFLATE ZIP v9 using Java-style data descriptors. Tests verify note IDs, flags, folder, cover bytes, audio bytes, reminder history and style; corrupt ZIP leaves existing data unchanged. The PWA detects ZIP by signature rather than filename. Actual APK-generated backup files and physical devices still need a manual round trip. Use ZIP for Android interchange when notes contain audio; Android's legacy JSON restore does not read the PWA-specific pwaAudio field. No claim is made that the PWA can receive native scheduled notifications while closed.
