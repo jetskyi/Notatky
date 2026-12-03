@@ -1,9 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<resources>
-  <string name="preview_media_only">Показати лише зображення</string>
-  <string name="preview_with_text">Показати з текстом</string>
-  <string name="preview_media_hint">Зображення без тексту й затемнення. Це лише попередній перегляд.</string>
-  <string name="preview_note_title">Моя нотатка</string>
-  <string name="undo_global_confirm">Скасувати останню збережену дію з нотатками або оформленням?</string>
-  <string name="preview_live_hint">Анімована обкладинка у попередньому перегляді. Відео без звуку.</string>
-</resources>

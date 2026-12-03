@@ -1,9 +1,0 @@
-PASS Java syntax: 38 files (parse only)
-PASS all prior string values, MainActivity, LiveTour, TourFlow, Prefs, Store, InlineAudio and AudioStore unchanged from v0.15.2
-PASS 382 translation keys in each of four locales
-PASS obsolete slideshow startup trigger and toggle absent
-PASS 296 lesson steps across 4 languages, 2 themes, 320px viewport; no JavaScript errors
-PASS pause/replay/manual steps and background timer suspension
-PASS video element is muted (codec/device playback not asserted)
-PASS GIF switches to static preview when hidden
-Native Android build and settings UI: not verified (no SDK/emulator).

@@ -1,4 +1,0 @@
-import test from 'node:test';import assert from 'node:assert/strict';import {nextRevision,revision,readBackup,emptyBackup} from './core.mjs';import {mediaType,encode} from './covers.mjs';
-test('storage revision rejects stale writers',()=>{assert.equal(nextRevision(undefined,0),1);assert.equal(nextRevision({pwaRevision:3},3),4);assert.throws(()=>nextRevision({pwaRevision:3},2),{name:'StorageConflict'});});
-test('legacy backup receives revision zero',()=>{assert.equal(revision(readBackup({version:8,notes:[],reminders:[]})),0);});
-test('cover type detection uses only the first chunk',()=>{const s=emptyBackup();s.cover_media=[{note:1,part:0,data:encode(new TextEncoder().encode('GIF89a'))},{note:1,part:1,data:'invalid'}];assert.equal(mediaType(s,{id:1,photo:'',mediaKind:''}),'image/gif');assert.equal(mediaType(s,{id:2,mediaKind:'video'}),'video/mp4');});

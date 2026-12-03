@@ -1,9 +1,0 @@
-PASS 384 translation keys in each of four locales
-PASS obsolete slideshow startup trigger and toggle absent
-PASS 296 lesson steps across 4 languages, 2 themes, 320px viewport; no JavaScript errors, pointer centered within 0.6 CSS px
-PASS pause/replay/manual steps and background timer suspension
-PASS video element is muted (codec/device playback not asserted)
-PASS GIF switches to static preview when hidden
-PASS 2614 emoji scoring, normalization, symmetry and staged folder membership checks
-PASS Java syntax parsed: 40 source files (not Android compilation)
-Android SDK/Gradle/emulator unavailable; APK compile and native layout not verified.

@@ -1,9 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<resources>
-  <string name="preview_media_only">Show image only</string>
-  <string name="preview_with_text">Show with text</string>
-  <string name="preview_media_hint">Image without text or dimming. This is a preview only.</string>
-  <string name="preview_note_title">My note</string>
-  <string name="undo_global_confirm">Undo the last saved note or appearance action?</string>
-  <string name="preview_live_hint">Animated cover in preview. Video is muted.</string>
-</resources>

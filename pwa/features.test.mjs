@@ -1,5 +1,0 @@
-import test from 'node:test';import assert from 'node:assert/strict';import {find,distance} from './search.mjs';import {saveFolder,folders} from './folders.mjs';
-test('typos, transliteration, exact mode',()=>{assert.ok(find('аниме','ониме').length);assert.ok(find('Befundbericht','бефундберихт').length);assert.equal(find('аниме','ониме',false).length,0);assert.equal(distance('ab','ba'),1);});
-test('numbers exact; original offsets',()=>{assert.equal(find('1234','1235').length,0);assert.equal(find('😀 аниме','аниме')[0].start,3);});
-test('phrase and line boundary',()=>{assert.ok(find('мир большой привет','привет мир').length);assert.equal(find('мир\nпривет','привет мир').length,0);});
-test('folder membership and validation',()=>{const s={notes:[{id:1,folder:'A'},{id:2,folder:'A'},{id:3,folder:'B'}]};saveFolder(s,'A','C',[1,3]);assert.deepEqual(s.notes.map(n=>n.folder),['C','','C']);assert.deepEqual(folders(s),['C']);assert.throws(()=>saveFolder(s,'C','D',[99]));assert.equal(s.notes[0].folder,'C');});
