@@ -48,6 +48,12 @@ jobs:
           name: visual-results
           path: visual-results/
           if-no-files-found: ignore
+      - name: Large library performance checks
+        run: |
+          python3 -m http.server 8769 --directory pwa > /tmp/notatky-perf.log 2>&1 &
+          for i in {1..20}; do curl -fsS http://127.0.0.1:8769/ >/dev/null && break; sleep 1; done
+          PWA_APPEARANCE_PORT=8769 node pwa/browser-performance.mjs
+          PWA_APPEARANCE_PORT=8769 PWA_BROWSER=webkit node pwa/browser-performance.mjs
       - name: Browser integration checks
         id: browser
         run: |
