@@ -17,13 +17,14 @@ import {layoutSpec,folderKey} from './appearance.mjs';
 import {exportArchive,restoreArchive} from './backup.mjs';
 import {duplicate,dateRange,purge,emojiScore,RETENTION} from './note-actions.mjs';
 import {setupFolderEditor} from './folder-editor.mjs';
+import {installIcons,icon} from './icons.mjs';
 const $=id=>document.getElementById(id);
 let dateFrom=0,dateTo=Infinity;
 let collapsed=new Set();try{collapsed=new Set(JSON.parse(localStorage.getItem('notatky-collapsed')||'[]'));}catch{}
 $('groupFolders').checked=localStorage.getItem('notatky-group-folders')!=='off';$('groupFolders').onchange=()=>{localStorage.setItem('notatky-group-folders',$('groupFolders').checked?'on':'off');render();};
 let state,active=null,filter='all',waiting=null,busy=false;
 const status=s=>{$('status').textContent=tr(s);};
-capture(document.body);$('language').value=locale;setLanguage(locale);translateStatic(document.body);
+installIcons();capture(document.body);$('language').value=locale;setLanguage(locale);translateStatic(document.body);
 $('language').onchange=()=>{setLanguage($('language').value);translateStatic(document.body);if(state){render();appearance.localize?.();calendar.refresh();}};
 function theme(v){document.documentElement.dataset.theme=v;localStorage.setItem('notatky-theme',v);}
 $('theme').value=localStorage.getItem('notatky-theme')||'system';theme($('theme').value);
