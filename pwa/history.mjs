@@ -1,6 +1,13 @@
 // One durable chronology, with row-level deltas instead of whole media collections.
 const copy=x=>structuredClone(x);
-const eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+// Backup normalization may reorder row properties; only actual values constitute a change.
+export function equalValue(a,b){
+ if(Object.is(a,b))return true;
+ if(a===null||b===null||typeof a!=='object'||typeof b!=='object')return false;
+ if(Array.isArray(a)||Array.isArray(b)){return Array.isArray(a)&&Array.isArray(b)&&a.length===b.length&&a.every((v,i)=>equalValue(v,b[i]));}
+ const ak=Object.keys(a),bk=Object.keys(b);return ak.length===bk.length&&ak.every(k=>Object.hasOwn(b,k)&&equalValue(a[k],b[k]));
+}
+const eq=equalValue;
 const keys={notes:r=>String(r.id),cover_media:r=>r.note+':'+r.part,pwaAudio:r=>r.id,reminders:r=>String(r.id),reminder_history:r=>r.reminder+':'+r.due};
 const rows=(s,k)=>new Map((s[k]||[]).map(r=>[keys[k](r),r]));
 const value=(s,k)=>s[k]??null;
