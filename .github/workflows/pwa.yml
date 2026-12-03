@@ -16,6 +16,6 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: node --check pwa/app.mjs && node --check pwa/sw.js
+      - run: for file in pwa/*.mjs pwa/*.js; do node --check "$file" || exit 1; done
       - run: node --test pwa/*.test.mjs
       - run: node -e "JSON.parse(require('fs').readFileSync('pwa/manifest.webmanifest','utf8'))"
