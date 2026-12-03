@@ -1,0 +1,21 @@
+name: PWA checks
+on:
+  push:
+    branches: [pwa-migration]
+    paths: ['pwa/**', '.github/workflows/pwa.yml']
+  pull_request:
+    paths: ['pwa/**', '.github/workflows/pwa.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --check pwa/app.mjs && node --check pwa/sw.js
+      - run: node --test pwa/core.test.mjs
+      - run: node -e "JSON.parse(require('fs').readFileSync('pwa/manifest.webmanifest','utf8'))"
