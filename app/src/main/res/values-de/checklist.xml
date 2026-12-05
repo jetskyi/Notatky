@@ -17,4 +17,8 @@
     <string name="checklist_no">Nein, behalten</string>
     <string name="checklist_yes">Ja, löschen</string>
     <string name="checklist_position">Position der Liste</string>
+    <string name="checklist_edit_list">Liste bearbeiten</string>
+    <string name="checklist_state_done">Erledigt</string>
+    <string name="checklist_state_skipped">Nicht erledigt</string>
+    <string name="checklist_state_pending">Offen</string>
 </resources>

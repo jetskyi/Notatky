@@ -7,8 +7,8 @@ import java.util.regex.*;
 /** A checklist is an ordinary, portable note-body object; no remote state or bitmap is required. */
 final class ChecklistRules {
  static final String PREFIX="⟦list:";
- static final Pattern MARKER=Pattern.compile("⟦list:([a-f0-9]{32}):([0-9]{1,3}):([0-9]{1,4}):([0-9]{1,4}):([A-Za-z0-9_-]+)⟧");
- static final int PENDING=0,DONE=1,SKIPPED=2,MAX_ITEMS=200,MAX_NAME=120,MAX_ITEM=500,MIN_WIDTH=45;
+ static final Pattern MARKER=Pattern.compile("⟦list:([a-f0-9]{32}):([0-9]{1,3}):([0-9]{1,4}):([0-9]{1,4}):([A-Za-z0-9_-]+)(?::([0-9]{1,3}):([0-9]{1,3}))?⟧");
+ static final int PENDING=0,DONE=1,SKIPPED=2,MAX_ITEMS=200,INITIAL_MAX=5,MIN_HEIGHT=75,MAX_HEIGHT=200,MAX_NAME=120,MAX_ITEM=500,MIN_WIDTH=25;
  static final int LOGICAL_WIDTH=320,HEADER= -1,RENAME=-2,ADD=-3,FINISH=-4,NONE=-5;
  record Item(String text,int state){Item{if(text==null||text.length()>MAX_ITEM||state<0||state>2)throw new IllegalArgumentException("List item");}}
  record Data(String name,boolean standalone,List<Item> items){
@@ -30,8 +30,10 @@ final class ChecklistRules {
  record Row(int index,int top,int height,List<String> lines){}
  static final class Layout {
   final Data data;final List<String> title;final List<Row> rows=new ArrayList<>();final int header,progressTop,addTop,finishTop,height;
-  Layout(Data d){data=d;title=lines(d.name,24);header=Math.max(50,20+title.size()*22);progressTop=header+4;int y=header+50;for(int i=0;i<d.items.size();i++){List<String> lines=lines(d.items.get(i).text,27);int h=Math.max(46,18+lines.size()*21);rows.add(new Row(i,y,h,lines));y+=h;}addTop=y+6;finishTop=addTop+56;height=finishTop+52;}
-  int action(float x,float y){if(x<0||x>LOGICAL_WIDTH||y<0||y>=height)return NONE;if(y<header)return x>=LOGICAL_WIDTH-48?RENAME:HEADER;for(Row r:rows)if(y>=r.top&&y<r.top+r.height)return r.index*2+(x<52?0:1);if(y>=addTop&&y<addTop+50)return ADD;if(y>=finishTop&&y<finishTop+44)return FINISH;return NONE;}
+  Layout(Data d){data=d;title=lines(d.name,24);header=Math.max(50,20+title.size()*22);progressTop=header+4;int y=header+50;for(int i=0;i<d.items.size();i++){List<String> lines=lines(d.items.get(i).text,27);int h=Math.max(46,18+lines.size()*21);rows.add(new Row(i,y,h,lines));y+=h+8;}addTop=y+6;finishTop=addTop+56;height=finishTop+52;}
+  int action(float x,float y){if(x<0||x>LOGICAL_WIDTH||y<0||y>=height)return NONE;if(y<header)return x>=LOGICAL_WIDTH-48&&y>=8&&y<=48?RENAME:HEADER;for(Row r:rows)if(y>=r.top&&y<r.top+r.height)return x>=12&&x<50&&Math.abs(y-(r.top+r.height/2f))<=20?r.index*2:NONE;if(x>=12&&x<=308&&y>=addTop&&y<addTop+50)return ADD;if(x>=12&&x<=308&&y>=finishTop&&y<finishTop+44)return FINISH;return NONE;}
  }
+ static boolean canAddInitial(int count){return count>=0&&count<INITIAL_MAX;}
+ static PhotoRules.Hit standalone(String body){List<PhotoRules.Hit> hits=PhotoRules.hits(body);return hits.size()==1&&onlyStandalone(body,hits.get(0))?hits.get(0):null;}
  static boolean onlyStandalone(String body,PhotoRules.Hit hit){return hit.spec().list()!=null&&hit.spec().list().standalone&&body.substring(0,hit.start()).trim().isEmpty()&&body.substring(hit.end()).trim().isEmpty();}
 }
