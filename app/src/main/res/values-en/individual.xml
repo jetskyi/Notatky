@@ -1,0 +1,95 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="individual_note">Note appearance</string>
+  <string name="individual_folder">Folder appearance</string>
+  <string name="individual_inherit">Inherit global settings</string>
+  <string name="individual_stale">Settings changed. Reopen this editor.</string>
+  <string name="individual_normal">Regular</string>
+  <string name="individual_icons">Icon library</string>
+  <string name="individual_icon_style">Icon style</string>
+  <string name="individual_position">Icon position</string>
+  <string name="individual_left">Left</string>
+  <string name="individual_right">Right</string>
+  <string name="individual_primary">Primary icon colour</string>
+  <string name="individual_secondary">Secondary icon colour</string>
+  <string name="individual_reset_confirm">Reset all individual appearance settings?</string>
+  <string name="individual_recent">Recent</string>
+  <string name="individual_category">Icon category</string>
+  <string name="individual_none">No icon</string>
+  <string name="individual_app">App icon</string>
+  <string name="individual_image">Custom image</string>
+  <string name="individual_guide">Open a note and tap customization. In the folder list, use the button next to the folder name. Choose a font, colours and icon. Long press an icon to add it to favourites. Undo changes before applying. Inherit restores the global style.</string>
+  <string-array name="individual_icon_labels">
+    <item>Folder</item>
+    <item>Folder · open</item>
+    <item>Folder · lock</item>
+    <item>Folder · star</item>
+    <item>Folder · heart</item>
+    <item>Folder · music</item>
+    <item>Folder · code</item>
+    <item>Folder · check</item>
+    <item>Folder · clock</item>
+    <item>Folder · archive</item>
+    <item>Folder · image</item>
+    <item>Folder · video</item>
+    <item>Folder · key</item>
+    <item>Folder · plus</item>
+    <item>Note</item>
+    <item>File</item>
+    <item>Notebook</item>
+    <item>Sticky note</item>
+    <item>File · lock</item>
+    <item>File · star</item>
+    <item>File · heart</item>
+    <item>File · music</item>
+    <item>File · code</item>
+    <item>File · check</item>
+    <item>File · clock</item>
+    <item>File · archive</item>
+    <item>File · image</item>
+    <item>File · video</item>
+    <item>File · key</item>
+    <item>File · plus</item>
+    <item>Home</item>
+    <item>Calendar</item>
+    <item>Search</item>
+    <item>star</item>
+    <item>Audio</item>
+    <item>Reminder</item>
+    <item>Trash</item>
+    <item>Settings</item>
+    <item>check</item>
+    <item>plus</item>
+    <item>image</item>
+    <item>Backup</item>
+    <item>Customize</item>
+    <item>Theme</item>
+    <item>Link</item>
+    <item>Undo</item>
+    <item>Redo</item>
+    <item>Play</item>
+    <item>Language</item>
+    <item>Quick action</item>
+    <item>Information</item>
+    <item>video</item>
+    <item>lock</item>
+    <item>heart</item>
+    <item>Terminal</item>
+    <item>Headphones</item>
+    <item>Gamepad</item>
+    <item>Camera</item>
+    <item>Book</item>
+    <item>Shield</item>
+    <item>Menu</item>
+    <item>More</item>
+    <item>Back</item>
+    <item>Left</item>
+    <item>Right</item>
+    <item>Up</item>
+    <item>Down</item>
+    <item>Close</item>
+    <item>Edit</item>
+    <item>Minus</item>
+    <item>Add</item>
+  </string-array>
+</resources>
