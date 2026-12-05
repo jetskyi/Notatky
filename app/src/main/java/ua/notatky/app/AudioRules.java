@@ -13,6 +13,6 @@ final class AudioRules {
  static String move(String text,int start,int end,int offset,String id){if(start<0||end>text.length()||start>end||!text.substring(start,end).equals(marker(id)))return text;int p=safeOffset(text,offset);if(p>=start&&p<=end)return text;String rest=text.substring(0,start)+text.substring(end);return insert(rest,p>end?p-(end-start):p,id);}
  static String time(long ms){long s=Math.max(0,ms/1000);return s>=3600?String.format(Locale.ROOT,"%d:%02d:%02d",s/3600,(s/60)%60,s%60):String.format(Locale.ROOT,"%d:%02d",s/60,s%60);}
  static String searchable(String text){Matcher m=MARKER.matcher(text);StringBuilder b=null;while(m.find()){if(b==null)b=new StringBuilder(text);for(int i=m.start();i<m.end();i++)b.setCharAt(i,' ');}return PhotoRules.mask(b==null?text:b.toString());}
- static String preview(String text,String label){return plain(text,label).replaceAll("⟦audio:[0-9a-f]{0,32}$",Matcher.quoteReplacement(label)).replaceAll("⟦photo:[^⟧\\n]{0,100}$","▧");}
+ static String preview(String text,String label){return plain(text,label).replaceAll("⟦audio:[0-9a-f]{0,32}$",Matcher.quoteReplacement(label)).replaceAll("⟦photo:[^⟧\\n]{0,100}$","▧").replaceAll("⟦list:[^⟧\\n]*$","☷");}
  static String plain(String text,String label){return PhotoRules.plain(MARKER.matcher(text).replaceAll(Matcher.quoteReplacement(label)),"▧");}
 }

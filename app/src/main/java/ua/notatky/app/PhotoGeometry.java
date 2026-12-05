@@ -16,6 +16,7 @@ final class PhotoGeometry {
  }
  static double clamp(double value,double lo,double hi){return Math.max(lo,Math.min(hi,value));}
  static Shape shape(PhotoRules.Spec s,int available,double anchorY){
+  if(s.list()!=null){double area=Math.max(1,available),w=area*s.percent()/100.0,h=w*new ChecklistRules.Layout(s.list()).height/ChecklistRules.LOGICAL_WIDTH;double cx=clamp(area*s.x1000()/1000.0,w/2,area-w/2),top=anchorY+s.dy1000()*area/1000.0;return new Shape(cx,top+h/2,w,h,0);}
   double area=Math.max(1,available),rad=Math.toRadians(s.angle()),c=Math.abs(Math.cos(rad)),si=Math.abs(Math.sin(rad));
   double base=s.floating()?area*s.percent()/100.0:PhotoRules.width(s,(int)area)/(c+(double)s.h()/s.w()*si);
   double h=base*s.h()/s.w();double bw=base*c+h*si,bh=base*si+h*c;
