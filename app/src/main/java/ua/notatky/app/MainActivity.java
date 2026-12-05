@@ -203,7 +203,7 @@ public class MainActivity extends Activity {
  }
  void jump(int delta,TextView count){if(hits.isEmpty()||locatedHits.isEmpty())return;hitIndex=Math.floorMod(hitIndex+delta,locatedHits.size());LocatedHit location=locatedHits.get(hitIndex);Search.Hit h=location.hit;EditText field=location.title?titleEditor:editor;if(field==null||h.end()>field.length())return;
   if(!location.title||editing)field.requestFocus();field.setSelection(h.start(),h.end());
-  if(!location.title&&readerScroll!=null){android.text.Layout l=editor.getLayout();if(l!=null)readerScroll.smoothScrollTo(0,Math.max(0,l.getLineTop(l.getLineForOffset(h.start()))-dp(24)));}else field.bringPointIntoView(h.start());
+  if(!location.title&&audio.photo.active())audio.photo.reveal(h.start());else if(!location.title&&readerScroll!=null){android.text.Layout l=editor.getLayout();if(l!=null)readerScroll.smoothScrollTo(0,Math.max(0,l.getLineTop(l.getLineForOffset(h.start()))-dp(24)));}else field.bringPointIntoView(h.start());
   count.setText((hitIndex+1)+" / "+locatedHits.size());
  }
  void save(long id,String b){ContentValues v=val("body",b);v.put("edited",System.currentTimeMillis());db.update("notes",id,v);pending=null;}void flush(){if(pending!=null){handler.removeCallbacks(pending);pending.run();pending=null;}}@Override protected void onResume(){super.onResume();if(!Prefs.languageLocale(this).equals(uk)||!Prefs.deviceLocale(this).equals(tutorialDeviceLocale)){flush();recreate();return;}resumed=true;syncGifCovers();refreshTrashInBackground();handler.removeCallbacks(trashTicker);handler.postDelayed(trashTicker,60000);if(tour!=null&&hasWindowFocus())tour.focus(true);}
