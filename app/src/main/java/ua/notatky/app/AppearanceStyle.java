@@ -8,25 +8,28 @@ final class AppearanceStyle {
  static final int BG=0,CARD=1,FOLDER=2,TOP=3,BOTTOM=4,TEXT=5,TITLE=6,MUTED=7,ICON=8,ACCENT=9,DIVIDER=10,BUTTON=11;
  static final int ROLES=12;
  final int[] derivedDark,derivedLight;
- final String preset,font; final int ui,note,icon,weight; final String[] colors; final CardLayouts layouts; final NoteBackgrounds backgrounds;
+ final String preset,font; final int ui,note,icon,weight; final String[] colors; final CardLayouts layouts; final NoteBackgrounds backgrounds; final IndividualStyles individual;
  AppearanceStyle(String preset,int ui,int note,int icon,String font,int weight,String[] colors){this(preset,ui,note,icon,font,weight,colors,CardLayouts.standard());}
  AppearanceStyle(String preset,int ui,int note,int icon,String font,int weight,String[] colors,CardLayouts layouts){this(preset,ui,note,icon,font,weight,colors,layouts,NoteBackgrounds.standard());}
- AppearanceStyle(String preset,int ui,int note,int icon,String font,int weight,String[] colors,CardLayouts layouts,NoteBackgrounds backgrounds){this.preset=preset;this.ui=ui;this.note=note;this.icon=icon;this.font=font;this.weight=weight;this.colors=colors.clone();this.layouts=layouts;this.backgrounds=backgrounds;derivedDark=derive(true);derivedLight=derive(false);}
+ AppearanceStyle(String preset,int ui,int note,int icon,String font,int weight,String[] colors,CardLayouts layouts,NoteBackgrounds backgrounds){this(preset,ui,note,icon,font,weight,colors,layouts,backgrounds,IndividualStyles.empty());}
+ AppearanceStyle(String preset,int ui,int note,int icon,String font,int weight,String[] colors,CardLayouts layouts,NoteBackgrounds backgrounds,IndividualStyles individual){this.individual=individual;this.preset=preset;this.ui=ui;this.note=note;this.icon=icon;this.font=font;this.weight=weight;this.colors=colors.clone();this.layouts=layouts;this.backgrounds=backgrounds;derivedDark=derive(true);derivedLight=derive(false);}
  static AppearanceStyle standard(String preset){String[] colors=new String[ROLES];Arrays.fill(colors,"-");return new AppearanceStyle(preset,100,100,100,"system",0,colors);}
  static AppearanceStyle parse(String raw){
   if(raw==null)return null;if(AppearanceHistory.PRESETS.contains(raw))return standard(raw);
-  String[] f=raw.split(";",-1);if((f.length!=6+ROLES&&f.length!=7+ROLES&&f.length!=8+ROLES)||!AppearanceHistory.PRESETS.contains(f[0]))return null;
+  String[] f=raw.split(";",-1);if((f.length!=6+ROLES&&f.length!=7+ROLES&&f.length!=8+ROLES&&f.length!=9+ROLES)||!AppearanceHistory.PRESETS.contains(f[0]))return null;
   try{int ui=Integer.parseInt(f[1]),note=Integer.parseInt(f[2]),icon=Integer.parseInt(f[3]),weight=Integer.parseInt(f[5]);if(ui<85||ui>125||note<75||note>175||icon<70||icon>140||weight<0||weight>1||!f[4].matches("system|sans|serif|mono|rounded|file-[a-f0-9]{64}"))return null;
-   String[] colors=Arrays.copyOfRange(f,6,6+ROLES);for(String c:colors)if(!c.matches("-|[A-F0-9]{6}|[A-F0-9]{8}"))return null;CardLayouts layout=f.length==6+ROLES?CardLayouts.standard():CardLayouts.parse(f[6+ROLES]);if(layout==null)return null;NoteBackgrounds backgrounds=f.length==8+ROLES?NoteBackgrounds.parse(f[7+ROLES]):NoteBackgrounds.standard();if(backgrounds==null)return null;return new AppearanceStyle(f[0],ui,note,icon,f[4],weight,colors,layout,backgrounds);
+   String[] colors=Arrays.copyOfRange(f,6,6+ROLES);for(String c:colors)if(!c.matches("-|[A-F0-9]{6}|[A-F0-9]{8}"))return null;CardLayouts layout=f.length==6+ROLES?CardLayouts.standard():CardLayouts.parse(f[6+ROLES]);if(layout==null)return null;NoteBackgrounds backgrounds=f.length>=8+ROLES?NoteBackgrounds.parse(f[7+ROLES]):NoteBackgrounds.standard();if(backgrounds==null)return null;IndividualStyles individual=f.length==9+ROLES?IndividualStyles.parse(f[8+ROLES]):IndividualStyles.empty();if(individual==null)return null;return new AppearanceStyle(f[0],ui,note,icon,f[4],weight,colors,layout,backgrounds,individual);
   }catch(NumberFormatException e){return null;}
  }
- String encode(){AppearanceStyle base=standard(preset);if(ui==100&&note==100&&icon==100&&weight==0&&font.equals("system")&&Arrays.equals(colors,base.colors)&&layouts.isStandard()&&backgrounds.isStandard())return preset;return preset+";"+ui+";"+note+";"+icon+";"+font+";"+weight+";"+String.join(";",colors)+(layouts.isStandard()&&backgrounds.isStandard()?"":";"+layouts.encode())+(backgrounds.isStandard()?"":";"+backgrounds.encode());}
- AppearanceStyle preset(String p){return new AppearanceStyle(p,ui,note,icon,font,weight,colors,layouts,backgrounds);}
- AppearanceStyle sizes(int u,int n,int i){return new AppearanceStyle(preset,u,n,i,font,weight,colors,layouts,backgrounds);}
- AppearanceStyle type(String f,int w){return new AppearanceStyle(preset,ui,note,icon,f,w,colors,layouts,backgrounds);}
- AppearanceStyle color(int role,String value){String[] c=colors.clone();c[role]=value;return new AppearanceStyle(preset,ui,note,icon,font,weight,c,layouts,backgrounds);}
- AppearanceStyle layout(CardLayouts value){return new AppearanceStyle(preset,ui,note,icon,font,weight,colors,value,backgrounds);}
- AppearanceStyle background(NoteBackgrounds value){return new AppearanceStyle(preset,ui,note,icon,font,weight,colors,layouts,value);}
+ String encode(){AppearanceStyle base=standard(preset);if(ui==100&&note==100&&icon==100&&weight==0&&font.equals("system")&&Arrays.equals(colors,base.colors)&&layouts.isStandard()&&backgrounds.isStandard()&&individual.isEmpty())return preset;return preset+";"+ui+";"+note+";"+icon+";"+font+";"+weight+";"+String.join(";",colors)+(layouts.isStandard()&&backgrounds.isStandard()&&individual.isEmpty()?"":";"+layouts.encode())+(backgrounds.isStandard()&&individual.isEmpty()?"":";"+backgrounds.encode())+(individual.isEmpty()?"":";"+individual.encode());}
+ AppearanceStyle preset(String p){return new AppearanceStyle(p,ui,note,icon,font,weight,colors,layouts,backgrounds,individual);}
+ AppearanceStyle sizes(int u,int n,int i){return new AppearanceStyle(preset,u,n,i,font,weight,colors,layouts,backgrounds,individual);}
+ AppearanceStyle type(String f,int w){return new AppearanceStyle(preset,ui,note,icon,f,w,colors,layouts,backgrounds,individual);}
+ AppearanceStyle color(int role,String value){String[] c=colors.clone();c[role]=value;return new AppearanceStyle(preset,ui,note,icon,font,weight,c,layouts,backgrounds,individual);}
+ AppearanceStyle layout(CardLayouts value){return new AppearanceStyle(preset,ui,note,icon,font,weight,colors,value,backgrounds,individual);}
+ AppearanceStyle background(NoteBackgrounds value){return new AppearanceStyle(preset,ui,note,icon,font,weight,colors,layouts,value,individual);}
+ AppearanceStyle individual(IndividualStyles value){return new AppearanceStyle(preset,ui,note,icon,font,weight,colors,layouts,backgrounds,value);}
+ AppearanceStyle forItem(String key){return individual.resolve(this,key);}
  boolean pixel(){return "pixel".equals(preset);}
  String effectiveFont(){return pixel()&&"system".equals(font)?"mono":font;}
  String noteFont(){return pixel()&&"system".equals(font)?"system":font;}

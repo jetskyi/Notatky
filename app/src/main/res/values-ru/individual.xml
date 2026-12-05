@@ -1,0 +1,95 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="individual_note">Оформление заметки</string>
+  <string name="individual_folder">Оформление папки</string>
+  <string name="individual_inherit">Как в общих настройках</string>
+  <string name="individual_stale">Настройки изменились. Откройте редактор снова.</string>
+  <string name="individual_normal">Обычный</string>
+  <string name="individual_icons">Библиотека иконок</string>
+  <string name="individual_icon_style">Стиль иконки</string>
+  <string name="individual_position">Положение иконки</string>
+  <string name="individual_left">Слева</string>
+  <string name="individual_right">Справа</string>
+  <string name="individual_primary">Основной цвет иконки</string>
+  <string name="individual_secondary">Дополнительный цвет иконки</string>
+  <string name="individual_reset_confirm">Сбросить всё индивидуальное оформление?</string>
+  <string name="individual_recent">Недавние</string>
+  <string name="individual_category">Категория иконок</string>
+  <string name="individual_none">Без иконки</string>
+  <string name="individual_app">Иконка приложения</string>
+  <string name="individual_image">Собственное изображение</string>
+  <string name="individual_guide">Откройте заметку и нажмите кнопку оформления. В списке папок воспользуйтесь кнопкой рядом с названием. Выберите шрифт, цвета и иконку. Долгое нажатие добавляет иконку в избранное. Изменения можно отменить до применения. Наследование возвращает общий стиль.</string>
+  <string-array name="individual_icon_labels">
+    <item>Папка</item>
+    <item>Папка · открытая</item>
+    <item>Папка · замок</item>
+    <item>Папка · звезда</item>
+    <item>Папка · сердце</item>
+    <item>Папка · музыка</item>
+    <item>Папка · код</item>
+    <item>Папка · отметка</item>
+    <item>Папка · часы</item>
+    <item>Папка · архив</item>
+    <item>Папка · изображение</item>
+    <item>Папка · видео</item>
+    <item>Папка · ключ</item>
+    <item>Папка · плюс</item>
+    <item>Заметка</item>
+    <item>Файл</item>
+    <item>Блокнот</item>
+    <item>Стикер</item>
+    <item>Файл · замок</item>
+    <item>Файл · звезда</item>
+    <item>Файл · сердце</item>
+    <item>Файл · музыка</item>
+    <item>Файл · код</item>
+    <item>Файл · отметка</item>
+    <item>Файл · часы</item>
+    <item>Файл · архив</item>
+    <item>Файл · изображение</item>
+    <item>Файл · видео</item>
+    <item>Файл · ключ</item>
+    <item>Файл · плюс</item>
+    <item>Дом</item>
+    <item>Календарь</item>
+    <item>Поиск</item>
+    <item>звезда</item>
+    <item>Аудио</item>
+    <item>Напоминание</item>
+    <item>Корзина</item>
+    <item>Настройки</item>
+    <item>отметка</item>
+    <item>плюс</item>
+    <item>изображение</item>
+    <item>Резервная копия</item>
+    <item>Оформление</item>
+    <item>Тема</item>
+    <item>Ссылка</item>
+    <item>Отменить</item>
+    <item>Повторить</item>
+    <item>Воспроизвести</item>
+    <item>Язык</item>
+    <item>Быстрое действие</item>
+    <item>Информация</item>
+    <item>видео</item>
+    <item>замок</item>
+    <item>сердце</item>
+    <item>Терминал</item>
+    <item>Наушники</item>
+    <item>Геймпад</item>
+    <item>Камера</item>
+    <item>Книга</item>
+    <item>Щит</item>
+    <item>Меню</item>
+    <item>Ещё</item>
+    <item>Назад</item>
+    <item>Влево</item>
+    <item>Вправо</item>
+    <item>Вверх</item>
+    <item>Вниз</item>
+    <item>Закрыть</item>
+    <item>Редактировать</item>
+    <item>Минус</item>
+    <item>Добавить</item>
+  </string-array>
+</resources>

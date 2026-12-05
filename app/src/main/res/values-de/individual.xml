@@ -1,0 +1,95 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="individual_note">Notizgestaltung</string>
+  <string name="individual_folder">Ordnergestaltung</string>
+  <string name="individual_inherit">Globale Einstellungen übernehmen</string>
+  <string name="individual_stale">Einstellungen wurden geändert. Editor erneut öffnen.</string>
+  <string name="individual_normal">Normal</string>
+  <string name="individual_icons">Symbolbibliothek</string>
+  <string name="individual_icon_style">Symbolstil</string>
+  <string name="individual_position">Symbolposition</string>
+  <string name="individual_left">Links</string>
+  <string name="individual_right">Rechts</string>
+  <string name="individual_primary">Hauptfarbe des Symbols</string>
+  <string name="individual_secondary">Sekundärfarbe des Symbols</string>
+  <string name="individual_reset_confirm">Alle individuellen Einstellungen zurücksetzen?</string>
+  <string name="individual_recent">Zuletzt verwendet</string>
+  <string name="individual_category">Symbolkategorie</string>
+  <string name="individual_none">Kein Symbol</string>
+  <string name="individual_app">App-Symbol</string>
+  <string name="individual_image">Eigenes Bild</string>
+  <string name="individual_guide">Öffnen Sie eine Notiz und tippen Sie auf Gestaltung. Verwenden Sie in der Ordnerliste die Schaltfläche neben dem Namen. Wählen Sie Schrift, Farben und Symbol. Langes Drücken fügt ein Symbol zu den Favoriten hinzu. Änderungen können vor dem Anwenden rückgängig gemacht werden. Vererbung stellt den globalen Stil wieder her.</string>
+  <string-array name="individual_icon_labels">
+    <item>Ordner</item>
+    <item>Ordner · offen</item>
+    <item>Ordner · Schloss</item>
+    <item>Ordner · Stern</item>
+    <item>Ordner · Herz</item>
+    <item>Ordner · Musik</item>
+    <item>Ordner · Code</item>
+    <item>Ordner · Haken</item>
+    <item>Ordner · Uhr</item>
+    <item>Ordner · Archiv</item>
+    <item>Ordner · Bild</item>
+    <item>Ordner · Video</item>
+    <item>Ordner · Schlüssel</item>
+    <item>Ordner · Plus</item>
+    <item>Notiz</item>
+    <item>Datei</item>
+    <item>Notizbuch</item>
+    <item>Haftnotiz</item>
+    <item>Datei · Schloss</item>
+    <item>Datei · Stern</item>
+    <item>Datei · Herz</item>
+    <item>Datei · Musik</item>
+    <item>Datei · Code</item>
+    <item>Datei · Haken</item>
+    <item>Datei · Uhr</item>
+    <item>Datei · Archiv</item>
+    <item>Datei · Bild</item>
+    <item>Datei · Video</item>
+    <item>Datei · Schlüssel</item>
+    <item>Datei · Plus</item>
+    <item>Startseite</item>
+    <item>Kalender</item>
+    <item>Suche</item>
+    <item>Stern</item>
+    <item>Audio</item>
+    <item>Erinnerung</item>
+    <item>Papierkorb</item>
+    <item>Einstellungen</item>
+    <item>Haken</item>
+    <item>Plus</item>
+    <item>Bild</item>
+    <item>Sicherung</item>
+    <item>Gestaltung</item>
+    <item>Design</item>
+    <item>Link</item>
+    <item>Rückgängig</item>
+    <item>Wiederholen</item>
+    <item>Abspielen</item>
+    <item>Sprache</item>
+    <item>Schnellaktion</item>
+    <item>Information</item>
+    <item>Video</item>
+    <item>Schloss</item>
+    <item>Herz</item>
+    <item>Terminal</item>
+    <item>Kopfhörer</item>
+    <item>Gamepad</item>
+    <item>Kamera</item>
+    <item>Buch</item>
+    <item>Schild</item>
+    <item>Menü</item>
+    <item>Mehr</item>
+    <item>Zurück</item>
+    <item>Links</item>
+    <item>Rechts</item>
+    <item>Oben</item>
+    <item>Unten</item>
+    <item>Schließen</item>
+    <item>Bearbeiten</item>
+    <item>Minus</item>
+    <item>Hinzufügen</item>
+  </string-array>
+</resources>

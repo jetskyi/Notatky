@@ -1,0 +1,95 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="individual_note">Оформлення нотатки</string>
+  <string name="individual_folder">Оформлення папки</string>
+  <string name="individual_inherit">Як у загальних налаштуваннях</string>
+  <string name="individual_stale">Налаштування змінилися. Відкрийте редактор знову.</string>
+  <string name="individual_normal">Звичайний</string>
+  <string name="individual_icons">Бібліотека іконок</string>
+  <string name="individual_icon_style">Стиль іконки</string>
+  <string name="individual_position">Розташування іконки</string>
+  <string name="individual_left">Ліворуч</string>
+  <string name="individual_right">Праворуч</string>
+  <string name="individual_primary">Основний колір іконки</string>
+  <string name="individual_secondary">Додатковий колір іконки</string>
+  <string name="individual_reset_confirm">Скинути все індивідуальне оформлення?</string>
+  <string name="individual_recent">Нещодавні</string>
+  <string name="individual_category">Категорія іконок</string>
+  <string name="individual_none">Без іконки</string>
+  <string name="individual_app">Іконка застосунку</string>
+  <string name="individual_image">Власне зображення</string>
+  <string name="individual_guide">Відкрийте нотатку та натисніть кнопку оформлення. У списку папок скористайтеся кнопкою поруч із назвою. Оберіть шрифт, кольори та іконку. Довге натискання додає іконку до обраного. Зміни можна скасувати перед застосуванням. Параметр успадкування повертає загальний стиль.</string>
+  <string-array name="individual_icon_labels">
+    <item>Папка</item>
+    <item>Папка · відкрита</item>
+    <item>Папка · замок</item>
+    <item>Папка · зірка</item>
+    <item>Папка · серце</item>
+    <item>Папка · музика</item>
+    <item>Папка · код</item>
+    <item>Папка · позначка</item>
+    <item>Папка · годинник</item>
+    <item>Папка · архів</item>
+    <item>Папка · зображення</item>
+    <item>Папка · відео</item>
+    <item>Папка · ключ</item>
+    <item>Папка · плюс</item>
+    <item>Нотатка</item>
+    <item>Файл</item>
+    <item>Блокнот</item>
+    <item>Стікер</item>
+    <item>Файл · замок</item>
+    <item>Файл · зірка</item>
+    <item>Файл · серце</item>
+    <item>Файл · музика</item>
+    <item>Файл · код</item>
+    <item>Файл · позначка</item>
+    <item>Файл · годинник</item>
+    <item>Файл · архів</item>
+    <item>Файл · зображення</item>
+    <item>Файл · відео</item>
+    <item>Файл · ключ</item>
+    <item>Файл · плюс</item>
+    <item>Дім</item>
+    <item>Календар</item>
+    <item>Пошук</item>
+    <item>зірка</item>
+    <item>Аудіо</item>
+    <item>Нагадування</item>
+    <item>Кошик</item>
+    <item>Налаштування</item>
+    <item>позначка</item>
+    <item>плюс</item>
+    <item>зображення</item>
+    <item>Резервна копія</item>
+    <item>Оформлення</item>
+    <item>Тема</item>
+    <item>Посилання</item>
+    <item>Скасувати</item>
+    <item>Повторити</item>
+    <item>Відтворити</item>
+    <item>Мова</item>
+    <item>Швидка дія</item>
+    <item>Інформація</item>
+    <item>відео</item>
+    <item>замок</item>
+    <item>серце</item>
+    <item>Термінал</item>
+    <item>Навушники</item>
+    <item>Геймпад</item>
+    <item>Камера</item>
+    <item>Книга</item>
+    <item>Щит</item>
+    <item>Меню</item>
+    <item>Більше</item>
+    <item>Назад</item>
+    <item>Ліворуч</item>
+    <item>Праворуч</item>
+    <item>Вгору</item>
+    <item>Вниз</item>
+    <item>Закрити</item>
+    <item>Редагувати</item>
+    <item>Мінус</item>
+    <item>Додати</item>
+  </string-array>
+</resources>
