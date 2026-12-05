@@ -15,4 +15,9 @@
   <string name="photo_error">Не удалось загрузить или сохранить фотографию.</string>
   <string name="photo_loading">Загрузка фото…</string>
   <string name="photo_changed">Заметка изменилась. Откройте редактор фото снова.</string>
+  <string name="photo_shrink">Уменьшить фото</string>
+  <string name="photo_expand">Увеличить фото</string>
+  <string name="photo_rotate_left">Повернуть влево на 90°</string>
+  <string name="photo_rotate_right">Повернуть вправо на 90°</string>
+  <string name="photo_done">Готово</string>
 </resources>

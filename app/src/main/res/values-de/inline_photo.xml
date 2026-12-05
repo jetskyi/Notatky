@@ -15,4 +15,9 @@
   <string name="photo_error">Das Foto konnte nicht geladen oder gespeichert werden.</string>
   <string name="photo_loading">Foto wird geladen…</string>
   <string name="photo_changed">Die Notiz wurde geändert. Öffne den Fotoeditor erneut.</string>
+  <string name="photo_shrink">Foto verkleinern</string>
+  <string name="photo_expand">Foto vergrößern</string>
+  <string name="photo_rotate_left">90° nach links drehen</string>
+  <string name="photo_rotate_right">90° nach rechts drehen</string>
+  <string name="photo_done">Fertig</string>
 </resources>

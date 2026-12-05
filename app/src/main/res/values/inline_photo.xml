@@ -15,4 +15,9 @@
   <string name="photo_error">Не вдалося завантажити або зберегти фотографію.</string>
   <string name="photo_loading">Завантаження фото…</string>
   <string name="photo_changed">Нотатка змінилася. Відкрийте редактор фото знову.</string>
+  <string name="photo_shrink">Зменшити фото</string>
+  <string name="photo_expand">Збільшити фото</string>
+  <string name="photo_rotate_left">Повернути ліворуч на 90°</string>
+  <string name="photo_rotate_right">Повернути праворуч на 90°</string>
+  <string name="photo_done">Готово</string>
 </resources>

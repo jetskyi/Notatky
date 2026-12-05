@@ -15,4 +15,9 @@
   <string name="photo_error">Could not load or save the photo.</string>
   <string name="photo_loading">Loading photo…</string>
   <string name="photo_changed">The note changed. Open the photo editor again.</string>
+  <string name="photo_shrink">Shrink photo</string>
+  <string name="photo_expand">Enlarge photo</string>
+  <string name="photo_rotate_left">Rotate left 90°</string>
+  <string name="photo_rotate_right">Rotate right 90°</string>
+  <string name="photo_done">Done</string>
 </resources>
