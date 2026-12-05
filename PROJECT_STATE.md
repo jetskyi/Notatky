@@ -20,3 +20,10 @@ Updated: 2026-12-05
 - Preserve existing functions, data compatibility and four languages.
 - Validate actual changes and generate a Git diff patch against the current published baseline.
 - Codex alone handles publication. Do not write to main as part of GPT development.
+
+## Working candidate 0.16.13 — inline photos
+- Adds image import, repeated aspect-ratio placement outlines, left/center/right alignment, immutable photo storage, note duplication, archive/JSON backup and restore, and geometry controls (resize handles, rotation, mirror, move/remove).
+- Native read mode and separate wrapped preview use text flow beside photos; native typing mode keeps image blocks on separate lines to preserve IME, text selection and inline audio. Live wrapping during typing and wrapping across explicit paragraph breaks remain open.
+- Includes customization sliders glyph and monochrome pixel pencil from the previous UI request. Earlier UI patch was not present in development; the customization layout is now grouped, preview outlined, category tabs direct with counts and empty state, and buttons/tiles have visual tap feedback. Device verification remains outstanding.
+- Four localizations; additive DB schema migration 12 → 13. Image import normalizes to at most 2048px. No publication.
+- Validation status: PhotoRules.java and PhotoRulesTest.java compiled using desktop javac; all 19 assertions passed. Android compilation/device tests not performed here.

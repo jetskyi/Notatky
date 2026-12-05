@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="photo_title">Photos</string>
+  <string name="photo_add">Add photo</string>
+  <string name="photo_manage">Edit photo</string>
+  <string name="photo_preview">Wrapped preview</string>
+  <string name="photo_center">Center</string>
+  <string name="photo_place">Tap an outline with a plus to insert the photo.</string>
+  <string name="photo_size">Size</string>
+  <string name="photo_rotate">Rotation</string>
+  <string name="photo_flip">Mirror</string>
+  <string name="photo_move">Move</string>
+  <string name="photo_remove">Remove photo</string>
+  <string name="photo_empty">There are no photos in this note.</string>
+  <string name="photo_error">Could not load or save the photo.</string>
+  <string name="photo_loading">Loading photo…</string>
+  <string name="photo_changed">The note changed. Open the photo editor again.</string>
+</resources>

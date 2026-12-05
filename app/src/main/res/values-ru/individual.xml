@@ -92,4 +92,5 @@
     <item>Минус</item>
     <item>Добавить</item>
   </string-array>
+  <string name="individual_no_icons">Иконки не найдены</string>
 </resources>
