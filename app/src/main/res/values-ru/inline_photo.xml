@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="photo_title">Фотографии</string>
+  <string name="photo_add">Добавить фото</string>
+  <string name="photo_manage">Редактировать фото</string>
+  <string name="photo_preview">Просмотр с обтеканием</string>
+  <string name="photo_center">По центру</string>
+  <string name="photo_place">Выберите контур с плюсом, чтобы вставить фотографию.</string>
+  <string name="photo_size">Размер</string>
+  <string name="photo_rotate">Поворот</string>
+  <string name="photo_flip">Отразить</string>
+  <string name="photo_move">Переместить</string>
+  <string name="photo_remove">Удалить фото</string>
+  <string name="photo_empty">В заметке нет фотографий.</string>
+  <string name="photo_error">Не удалось загрузить или сохранить фотографию.</string>
+  <string name="photo_loading">Загрузка фото…</string>
+  <string name="photo_changed">Заметка изменилась. Откройте редактор фото снова.</string>
+</resources>

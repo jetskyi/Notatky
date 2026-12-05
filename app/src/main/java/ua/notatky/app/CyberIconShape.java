@@ -38,7 +38,7 @@ final class CyberIconShape {
  case "plus":case "fab":g.rect(4,11,16,2,1);g.rect(11,4,2,16,1);break;
  case "minus":g.rect(4,11,16,2,1);break;
  case "trash":g.rect(3,5,18,2,1);g.path(1,8,5,8,3,15,3,15,5);g.path(1,5,8,6,20,17,20,18,8);g.rect(9,10,2,7,1);g.rect(13,10,2,7,1);break;
- case "edit":g.path(1,4,19,5,13,16,2,21,7,10,18,4,19);g.line(13,5,18,10,1);g.line(5,13,10,18,2);break;
+ case "edit":g.path(1,4,19,5,13,16,2,21,7,10,18,4,19);g.line(13,5,18,10,1);g.line(5,13,10,18,1);break;
  case "alarm":g.ring(11,12,8);g.path(1,11,6,11,12,15,14);g.path(2,2,5,5,2);g.path(2,17,2,20,5);break;
  case "audio":g.path(1,8,16,8,5,19,3,19,14);g.rect(4,15,5,5,1);g.rect(15,13,5,5,1);g.rect(10,6,8,1,2);break;
  case "info":g.ring(11,11,9);g.rect(11,10,2,7,1);g.rect(11,6,2,2,1);break;

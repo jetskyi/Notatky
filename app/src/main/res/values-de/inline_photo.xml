@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="photo_title">Fotos</string>
+  <string name="photo_add">Foto hinzufügen</string>
+  <string name="photo_manage">Foto bearbeiten</string>
+  <string name="photo_preview">Vorschau mit Textumfluss</string>
+  <string name="photo_center">Mittig</string>
+  <string name="photo_place">Tippe auf einen Rahmen mit Plus, um das Foto einzufügen.</string>
+  <string name="photo_size">Größe</string>
+  <string name="photo_rotate">Drehung</string>
+  <string name="photo_flip">Spiegeln</string>
+  <string name="photo_move">Verschieben</string>
+  <string name="photo_remove">Foto entfernen</string>
+  <string name="photo_empty">Diese Notiz enthält keine Fotos.</string>
+  <string name="photo_error">Das Foto konnte nicht geladen oder gespeichert werden.</string>
+  <string name="photo_loading">Foto wird geladen…</string>
+  <string name="photo_changed">Die Notiz wurde geändert. Öffne den Fotoeditor erneut.</string>
+</resources>
