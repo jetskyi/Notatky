@@ -17,4 +17,8 @@
     <string name="checklist_no">Ні, залишити</string>
     <string name="checklist_yes">Так, видалити</string>
     <string name="checklist_position">Розміщення списку</string>
+    <string name="checklist_edit_list">Редагувати список</string>
+    <string name="checklist_state_done">Виконано</string>
+    <string name="checklist_state_skipped">Не виконано</string>
+    <string name="checklist_state_pending">Очікує</string>
 </resources>

@@ -16,7 +16,10 @@ final class PhotoGeometry {
  }
  static double clamp(double value,double lo,double hi){return Math.max(lo,Math.min(hi,value));}
  static Shape shape(PhotoRules.Spec s,int available,double anchorY){
-  if(s.list()!=null){double area=Math.max(1,available),w=area*s.percent()/100.0,h=w*new ChecklistRules.Layout(s.list()).height/ChecklistRules.LOGICAL_WIDTH;double cx=clamp(area*s.x1000()/1000.0,w/2,area-w/2),top=anchorY+s.dy1000()*area/1000.0;return new Shape(cx,top+h/2,w,h,0);}
+  if(s.list()!=null){double area=Math.max(1,available),w=area*s.percent()/100.0,h=w*new ChecklistRules.Layout(s.list()).height/ChecklistRules.LOGICAL_WIDTH*s.listHeight()/100.0;
+   double r=Math.toRadians(s.angle()),c=Math.abs(Math.cos(r)),si=Math.abs(Math.sin(r)),bw=w*c+h*si,bh=w*si+h*c;double scale=Math.min(1,area/Math.max(.0001,bw));w*=scale;h*=scale;bw*=scale;bh*=scale;
+   double cx=clamp(area*s.x1000()/1000.0,bw/2,area-bw/2),top=anchorY+s.dy1000()*area/1000.0;return new Shape(cx,top+bh/2,w,h,s.angle());}
+
   double area=Math.max(1,available),rad=Math.toRadians(s.angle()),c=Math.abs(Math.cos(rad)),si=Math.abs(Math.sin(rad));
   double base=s.floating()?area*s.percent()/100.0:PhotoRules.width(s,(int)area)/(c+(double)s.h()/s.w()*si);
   double h=base*s.h()/s.w();double bw=base*c+h*si,bh=base*si+h*c;
@@ -27,6 +30,12 @@ final class PhotoGeometry {
  }
  static PhotoRules.Spec toFree(PhotoRules.Spec s,Shape shape,int available){return s.free(s.floating()?s.percent():(int)Math.round(100*shape.width/Math.max(1,available)),s.angle(),s.flip(),(int)Math.round(1000*shape.cx/Math.max(1,available)),0);}
  static PhotoRules.Spec place(PhotoRules.Spec free,int available,double centerX,double top,double anchorY){int w=Math.max(1,available);return free.free(free.percent(),free.angle(),free.flip(),(int)Math.round(1000*clamp(centerX/w,0,1)),(int)Math.round(1000*clamp((top-anchorY)/w,0,PhotoRules.MAX_DY/1000.0)));}
+ /** Resize in the object's unrotated coordinate system. Side handles preserve the other dimension
+  * as far as the allowed size range and horizontal fit permit. */
+ static PhotoRules.Spec resizeList(PhotoRules.Spec original,Shape origin,double startX,double startY,double x,double y,boolean width,boolean height){
+  Point old=origin.local(startX,startY),now=origin.local(x,y);double sx=width?Math.max(.15,Math.abs(now.x())/Math.max(1,Math.abs(old.x()))):1,sy=height?Math.max(.15,Math.abs(now.y())/Math.max(1,Math.abs(old.y()))):1;
+  int w=PhotoRules.clamp((int)Math.round(original.percent()*sx),ChecklistRules.MIN_WIDTH,100);double actual=w/(double)original.percent();int h=PhotoRules.clamp((int)Math.round(original.listHeight()*sy/actual),ChecklistRules.MIN_HEIGHT,ChecklistRules.MAX_HEIGHT);return original.listSize(w,h);
+ }
  /** Insets are applied by one uniform scale, preserving the selected bitmap's aspect. */
  static Rect preview(PhotoRules.Spec s,double width,double height,double maxInset){double inset=Math.min(maxInset,Math.min(width,height)*.1),scale=Math.min((width-2*inset)/s.w(),(height-2*inset)/s.h());double w=s.w()*scale,h=s.h()*scale;return new Rect((width-w)/2,(height-h)/2,(width+w)/2,(height+h)/2);}
  static double distance(Point p,double x,double y){return Math.hypot(p.x-x,p.y-y);}
