@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="photo_title">Фотографії</string>
+  <string name="photo_add">Додати фото</string>
+  <string name="photo_manage">Редагувати фото</string>
+  <string name="photo_preview">Перегляд з обтіканням</string>
+  <string name="photo_center">По центру</string>
+  <string name="photo_place">Оберіть контур із плюсом, щоб вставити фотографію.</string>
+  <string name="photo_size">Розмір</string>
+  <string name="photo_rotate">Поворот</string>
+  <string name="photo_flip">Відобразити</string>
+  <string name="photo_move">Перемістити</string>
+  <string name="photo_remove">Видалити фото</string>
+  <string name="photo_empty">У нотатці немає фотографій.</string>
+  <string name="photo_error">Не вдалося завантажити або зберегти фотографію.</string>
+  <string name="photo_loading">Завантаження фото…</string>
+  <string name="photo_changed">Нотатка змінилася. Відкрийте редактор фото знову.</string>
+</resources>
