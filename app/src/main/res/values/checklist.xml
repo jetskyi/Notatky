@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="checklist_type">Список</string>
+    <string name="checklist_create">Створити список</string>
+    <string name="checklist_name">Назва списку</string>
+    <string name="checklist_count">Кількість пунктів</string>
+    <string name="checklist_count_error">Вкажіть від 0 до 200 пунктів</string>
+    <string name="checklist_next">Далі</string>
+    <string name="checklist_item">Пункт</string>
+    <string name="checklist_item_required">Введіть назву пункту</string>
+    <string name="checklist_add">Додати пункт</string>
+    <string name="checklist_edit">Редагувати пункт</string>
+    <string name="checklist_save">Зберегти</string>
+    <string name="checklist_remove_item">Видалити пункт</string>
+    <string name="checklist_finish">Виконати список</string>
+    <string name="checklist_finish_question">Видалити список? Якщо ні, його можна буде відкрити та редагувати знову.</string>
+    <string name="checklist_no">Ні, залишити</string>
+    <string name="checklist_yes">Так, видалити</string>
+    <string name="checklist_position">Розміщення списку</string>
+</resources>

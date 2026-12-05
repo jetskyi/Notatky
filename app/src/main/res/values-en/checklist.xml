@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="checklist_type">List</string>
+    <string name="checklist_create">Create list</string>
+    <string name="checklist_name">List name</string>
+    <string name="checklist_count">Number of items</string>
+    <string name="checklist_count_error">Enter 0 to 200 items</string>
+    <string name="checklist_next">Next</string>
+    <string name="checklist_item">Item</string>
+    <string name="checklist_item_required">Enter an item name</string>
+    <string name="checklist_add">Add item</string>
+    <string name="checklist_edit">Edit item</string>
+    <string name="checklist_save">Save</string>
+    <string name="checklist_remove_item">Remove item</string>
+    <string name="checklist_finish">Complete list</string>
+    <string name="checklist_finish_question">Delete this list? If not, you can reopen and edit it.</string>
+    <string name="checklist_no">No, keep</string>
+    <string name="checklist_yes">Yes, delete</string>
+    <string name="checklist_position">List placement</string>
+</resources>
