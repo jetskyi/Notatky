@@ -9,7 +9,15 @@ final class InlineAudio {
  void attach(EditText e,long id){stop();field=e;note=id;moveId=null;metadata.clear();photo.attach(e,id);refresh();e.setFilters(new InputFilter[]{(source,start,end,dest,ds,de)->{CharSequence protectedPhoto=photo.protect(dest,ds,de);if(protectedPhoto!=null)return protectedPhoto;for(Card c:dest.getSpans(0,dest.length(),Card.class)){int x=dest.getSpanStart(c),y=dest.getSpanEnd(c);boolean overlaps=ds<y&&de>x;boolean inside=ds==de&&ds>x&&ds<y;if(inside||(overlaps&&(ds>x||de<y)))return dest.subSequence(ds,de).toString();}return null;}});e.addOnLayoutChangeListener((v,l,t,r,b,ol,ot,or,ob)->{if(r-l!=or-ol&&r>l)refresh();});e.addTextChangedListener(new TextWatcher(){public void beforeTextChanged(CharSequence s,int st,int c,int af){}public void onTextChanged(CharSequence s,int st,int before,int count){}public void afterTextChanged(Editable s){if(!rebuilding){if(moveId!=null)cancelMove();refresh();if(playing!=null&&!AudioRules.ids(s.toString()).contains(playing))stop();}}});e.setOnTouchListener((v,event)->touch(event));}
  void detach(){stop();photo.detach();field=null;moveId=null;downCard=null;seeking=false;moveGesture=false;}
  void pause(){handler.removeCallbacks(tick);seeking=false;dragId=null;if(loading){stop();return;}if(ready&&player!=null)try{if(player.isPlaying())player.pause();}catch(Exception ignored){}if(field!=null)field.invalidate();}
- void refresh(){if(field==null||rebuilding)return;rebuilding=true;try{Editable e=field.getText();for(Card c:e.getSpans(0,e.length(),Card.class))e.removeSpan(c);Matcher m=AudioRules.MARKER.matcher(e);Map<String,AudioStore.Track> known=metadata;while(m.find()){String id=m.group(1);AudioStore.Track t=known.get(id);if(t==null){t=AudioStore.find(a.db.getReadableDatabase(),id);if(t!=null)known.put(id,t);}if(t!=null)e.setSpan(new Card(t),m.start(),m.end(),Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);}photo.refresh();field.invalidate();}finally{rebuilding=false;}}
+ void refresh(){if(field==null||rebuilding)return;rebuilding=true;try{
+  Editable e=field.getText();Card[] cards=e.getSpans(0,e.length(),Card.class);
+  // Ordinary text never needs to rebuild attachment spans or invalidate the entire editor.
+  if(cards.length==0&&TextUtils.indexOf(e,'⟦')<0){photo.refresh();return;}
+  Map<Integer,Card> byStart=new HashMap<>();Set<Card> stale=new HashSet<>(Arrays.asList(cards));for(Card c:cards)byStart.put(e.getSpanStart(c),c);
+  Matcher m=AudioRules.MARKER.matcher(e);while(m.find()){String id=m.group(1);Card existing=byStart.get(m.start());if(existing!=null&&existing.track.id().equals(id)&&e.getSpanEnd(existing)==m.end()){stale.remove(existing);continue;}
+   AudioStore.Track t=metadata.get(id);if(t==null){t=AudioStore.find(a.db.getReadableDatabase(),id);if(t!=null)metadata.put(id,t);}if(t!=null)e.setSpan(new Card(t),m.start(),m.end(),Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+  }for(Card c:stale)e.removeSpan(c);photo.refresh();if(cards.length>0||!metadata.isEmpty())field.invalidate();
+ }finally{rebuilding=false;}}
  void menu(){if(a.active==0)return;if(!a.editing){long id=a.active;a.openEditor(id,true);}if(moveId!=null){a.choose(a.tr(R.string.audio_move),new String[]{a.tr(R.string.audio_move_here),a.tr(R.string.audio_move_cancel)},i->{String pending=moveId;int s=moveStart,e=moveEnd;moveId=null;if(i!=0||pending==null)return;String body=field.getText().toString();int p=Math.max(0,field.getSelectionStart());String updated=AudioRules.move(body,s,e,p,pending);if(!updated.equals(body)){field.setText(updated);field.setSelection(Math.min(p,field.length()));a.flush();}else a.toast(a.tr(R.string.audio_move_invalid));});return;}a.choose(a.tr(R.string.audio_title),new String[]{a.tr(R.string.audio_add),a.tr(R.string.audio_manage)},i->{if(i==0)pick();else manage();});}
  void manage(){ArrayList<Card> cards=new ArrayList<>(Arrays.asList(field.getText().getSpans(0,field.length(),Card.class)));if(cards.isEmpty()){a.toast(a.tr(R.string.audio_empty));return;}String[] labels=new String[cards.size()];for(int i=0;i<cards.size();i++)labels[i]=cards.get(i).track.name();a.choose(a.tr(R.string.audio_title),labels,i->actions(cards.get(i)));}
  void pick(){a.flush();pickNote=a.active;pickOffset=field==null?0:Math.max(0,field.getSelectionStart());Intent i=new Intent(Intent.ACTION_OPEN_DOCUMENT).setType("*/*").putExtra(Intent.EXTRA_MIME_TYPES,new String[]{"audio/*","application/octet-stream"}).addCategory(Intent.CATEGORY_OPENABLE);a.startActivityForResult(i,PICK);}
@@ -20,12 +28,39 @@ final class InlineAudio {
  void moveHere(int p){if(field==null||moveId==null)return;String id=moveId;int s=moveStart,e=moveEnd;cancelMove();String body=field.getText().toString();String updated=AudioRules.move(body,s,e,p,id);if(!updated.equals(body)){field.setText(updated);field.setSelection(Math.min(p,field.length()));a.flush();}field.invalidate();}
  // Paint the live player outside TextView's cached text display lists. The span only reserves space.
  final class AudioField extends EditText {
-  AudioField(Context context){super(context);}
+  private final OverScroller noteScroller;private final ViewConfiguration scrollConfig;
+  private VelocityTracker noteVelocity;private int scrollPointer=-1;private float scrollDownX,scrollDownY;private int scrollOrigin;private boolean dragCandidate,noteDragging,noteFlinging;
+  AudioField(Context context){super(context);noteScroller=new OverScroller(context);scrollConfig=ViewConfiguration.get(context);}
   private boolean floating(){return field==this&&photo!=null&&photo.active();}
+  private int noteMaxScroll(){if(floating())return photo.maxScroll();Layout layout=getLayout();return layout==null?0:NoteScrollRules.maxScroll(layout.getHeight(),getTotalPaddingTop(),getTotalPaddingBottom(),getHeight());}
+  private void stopNoteFling(){if(noteScroller!=null&&!noteScroller.isFinished())noteScroller.abortAnimation();noteFlinging=false;}
+  private void clearNoteVelocity(){if(noteVelocity!=null){noteVelocity.recycle();noteVelocity=null;}}
+  private void endTextDrag(){dragCandidate=false;noteDragging=false;scrollPointer=-1;if(getParent()!=null)getParent().requestDisallowInterceptTouchEvent(false);}
+  @Override public boolean dispatchTouchEvent(MotionEvent event){
+   int action=event.getActionMasked();if(action==MotionEvent.ACTION_DOWN){stopNoteFling();clearNoteVelocity();noteVelocity=VelocityTracker.obtain();scrollPointer=event.getPointerId(0);}
+   if(noteVelocity!=null)noteVelocity.addMovement(event);
+   try{return super.dispatchTouchEvent(event);}finally{if(action==MotionEvent.ACTION_UP||action==MotionEvent.ACTION_CANCEL){clearNoteVelocity();endTextDrag();}}
+  }
+  void flingNote(){if(!a.editing||noteVelocity==null||scrollPointer<0||noteMaxScroll()==0)return;noteVelocity.computeCurrentVelocity(1000,scrollConfig.getScaledMaximumFlingVelocity());int speed=NoteScrollRules.flingVelocity(noteVelocity.getYVelocity(scrollPointer),scrollConfig.getScaledMinimumFlingVelocity(),scrollConfig.getScaledMaximumFlingVelocity());if(speed==0)return;int limit=noteMaxScroll(),y=NoteScrollRules.clamp(getScrollY(),limit);if((y==0&&speed<0)||(y==limit&&speed>0))return;stopNoteFling();noteFlinging=true;noteScroller.fling(0,y,0,speed,0,0,0,limit);postInvalidateOnAnimation();}
+  @Override public boolean onTouchEvent(MotionEvent event){
+   if(field!=this||!a.editing||floating()||scrollConfig==null)return super.onTouchEvent(event);
+   int action=event.getActionMasked();
+   if(action==MotionEvent.ACTION_DOWN){scrollPointer=event.getPointerId(0);scrollDownX=event.getX();scrollDownY=event.getY();scrollOrigin=getScrollY();noteDragging=false;dragCandidate=noteMaxScroll()>0;return super.onTouchEvent(event);}
+   if(action==MotionEvent.ACTION_POINTER_DOWN||action==MotionEvent.ACTION_POINTER_UP){boolean wasDragging=noteDragging;endTextDrag();return wasDragging||super.onTouchEvent(event);}
+   if(action==MotionEvent.ACTION_MOVE){int i=event.findPointerIndex(scrollPointer);if(i<0){boolean wasDragging=noteDragging;endTextDrag();return wasDragging||super.onTouchEvent(event);}float dx=event.getX(i)-scrollDownX,dy=event.getY(i)-scrollDownY;
+    if(!noteDragging&&dragCandidate){long age=event.getEventTime()-event.getDownTime();int decision=NoteScrollRules.gesture(dx,dy,scrollConfig.getScaledTouchSlop(),age,ViewConfiguration.getLongPressTimeout());if(decision==NoteScrollRules.PASS)dragCandidate=false;else if(decision==NoteScrollRules.DRAG){noteDragging=true;MotionEvent cancel=MotionEvent.obtain(event);cancel.setAction(MotionEvent.ACTION_CANCEL);try{super.onTouchEvent(cancel);}finally{cancel.recycle();}if(getParent()!=null)getParent().requestDisallowInterceptTouchEvent(true);}}
+    if(noteDragging){scrollTo(0,NoteScrollRules.dragPosition(scrollOrigin,dy,noteMaxScroll()));return true;}
+   }
+   if(action==MotionEvent.ACTION_UP&&noteDragging){flingNote();endTextDrag();return true;}if(action==MotionEvent.ACTION_CANCEL&&noteDragging){endTextDrag();return true;}return super.onTouchEvent(event);
+  }
+  @Override public void computeScroll(){if(noteFlinging){if(noteScroller.computeScrollOffset()){scrollTo(0,NoteScrollRules.clamp(noteScroller.getCurrY(),noteMaxScroll()));postInvalidateOnAnimation();}else noteFlinging=false;return;}super.computeScroll();}
+  @Override protected void onTextChanged(CharSequence text,int start,int before,int count){stopNoteFling();super.onTextChanged(text,start,before,count);}
+  @Override protected void onSizeChanged(int w,int h,int oldw,int oldh){if(w!=oldw||h!=oldh)stopNoteFling();super.onSizeChanged(w,h,oldw,oldh);}
+  @Override protected void onDetachedFromWindow(){stopNoteFling();clearNoteVelocity();endTextDrag();super.onDetachedFromWindow();}
   @Override protected void onDraw(Canvas canvas){if(floating()&&photo.drawFlow(canvas))return;super.onDraw(canvas);if(field==this)drawLive(canvas);}
   @Override protected void onMeasure(int ws,int hs){super.onMeasure(ws,hs);if(floating()&&MeasureSpec.getMode(hs)!=MeasureSpec.EXACTLY){int h=Math.max(getSuggestedMinimumHeight(),photo.measuredHeight(getMeasuredWidth()));setMeasuredDimension(getMeasuredWidth(),resolveSize(h,hs));}}
   @Override public int getOffsetForPosition(float x,float y){return floating()?photo.offset(x,y):super.getOffsetForPosition(x,y);}
-  @Override public boolean bringPointIntoView(int offset){return floating()?photo.reveal(offset):super.bringPointIntoView(offset);}
+  @Override public boolean bringPointIntoView(int offset){if(noteDragging||noteFlinging)return false;return floating()?photo.reveal(offset):super.bringPointIntoView(offset);}
   @Override public void scrollTo(int x,int y){if(floating()){super.scrollTo(0,PhotoRules.clamp(y,0,photo.maxScroll()));return;}super.scrollTo(x,y);}
   @Override protected int computeVerticalScrollRange(){return floating()?Math.max(getHeight(),photo.measuredHeight(getWidth())):super.computeVerticalScrollRange();}
   @Override protected int computeVerticalScrollOffset(){return floating()?getScrollY():super.computeVerticalScrollOffset();}

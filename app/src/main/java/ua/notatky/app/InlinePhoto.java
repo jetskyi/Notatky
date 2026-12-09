@@ -34,7 +34,7 @@ final class InlinePhoto {
  void attach(EditText e,long id){field=e;note=id;refresh();}
  void detach(){checklist.resetTap();downList=null;cancelTimers();stopEdge();if(selectionMode!=null)selectionMode.finish();selectionMode=null;selectedStart=-1;gesture=PhotoControls.NONE;draft=null;flow=baseFlow=null;downPhoto=lastPhoto=dragHit=null;downAudio=null;hits.clear();measureCache.clear();hasPhotos=false;field=null;images.evictAll();}
  boolean active(){return field!=null&&hasPhotos;}
- CharSequence protect(Spanned dest,int ds,int de){return PhotoRules.splits(dest,ds,de)?dest.subSequence(ds,de).toString():null;}
+ CharSequence protect(Spanned dest,int ds,int de){return TextUtils.indexOf(dest,'⟦')>=0&&PhotoRules.splits(dest,ds,de)?dest.subSequence(ds,de).toString():null;}
  Bitmap bitmap(String id){Bitmap b=images.get(id);if(b==null){b=PhotoStore.load(a.db.getReadableDatabase(),id,true);if(b!=null)images.put(id,b);}return b;}
  int available(){int w=field==null?0:field.getWidth()-field.getTotalPaddingLeft()-field.getTotalPaddingRight();return w>0?w:Math.max(a.dp(100),a.getResources().getDisplayMetrics().widthPixels-a.dp(32));}
  private static final class Marker extends ReplacementSpan {
@@ -42,7 +42,9 @@ final class InlinePhoto {
   public void draw(Canvas c,CharSequence t,int s,int e,float x,int top,int y,int bottom,Paint p){}
  }
  void refresh(){if(field==null||rebuilding)return;rebuilding=true;try{
-  Editable e=field.getText();for(Marker b:e.getSpans(0,e.length(),Marker.class))e.removeSpan(b);hits=PhotoRules.hits(e);hasPhotos=!hits.isEmpty();for(PhotoRules.Hit h:hits)e.setSpan(new Marker(),h.start(),h.end(),Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+  Editable e=field.getText();Marker[] existing=e.getSpans(0,e.length(),Marker.class);if(!hasPhotos&&existing.length==0&&TextUtils.indexOf(e,'⟦')<0)return;
+  Map<Integer,Marker> byStart=new HashMap<>();Set<Marker> stale=new HashSet<>(Arrays.asList(existing));for(Marker b:existing)byStart.put(e.getSpanStart(b),b);
+  hits=PhotoRules.hits(e);hasPhotos=!hits.isEmpty();for(PhotoRules.Hit h:hits){Marker b=byStart.get(h.start());if(b!=null&&e.getSpanEnd(b)==h.end())stale.remove(b);else e.setSpan(new Marker(),h.start(),h.end(),Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);}for(Marker b:stale)e.removeSpan(b);
   if(selectedStart>=0&&hit(selectedStart)==null){selectedStart=-1;draft=null;baseFlow=null;dragHit=null;gesture=PhotoControls.NONE;stopEdge();}
   measureCache.clear();invalidateFlow();
  }finally{rebuilding=false;}}
@@ -139,6 +141,7 @@ final class InlinePhoto {
    if(moved&&a.editing&&!longPressed){field.scrollTo(0,PhotoRules.clamp(startScroll-(int)(lastRawY-downRawY),0,maxScroll()));}return true;
   }
   if(action==MotionEvent.ACTION_UP){stopLong();stopEdge();int g=gesture;gesture=PhotoControls.NONE;int p=pressed;pressed=-1;field.getParent().requestDisallowInterceptTouchEvent(false);
+   if(a.editing&&moved&&!longPressed&&field.getScrollY()!=startScroll&&(g==TEXT||g==PHOTO_TAP||g==LIST_ACTION||g==AUDIO||g==AUDIO_MOVE)&&field instanceof InlineAudio.AudioField nativeField)nativeField.flingNote();
    if(g>=0){if(p==g&&!moved)toolbar(g);field.invalidate();return true;}
    if(g==PhotoControls.MOVE||g==PhotoControls.ROTATE||g==PhotoControls.RESIZE||g==PhotoControls.RESIZE_X||g==PhotoControls.RESIZE_Y){if(draft!=null)commitDraft();else cancelDraft();return true;}
    if(g==LIST_ACTION){if(!moved&&downList!=null){ChecklistWidget.Target t=checklist.target(f,x,y);if(t!=null&&t.hit().start()==downList.hit().start()&&t.action()==downList.action())checklist.activate(t);}downList=null;return true;}

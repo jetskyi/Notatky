@@ -1,11 +1,11 @@
 # PROJECT_STATE
 
-Updated: 2026-12-05
+Updated: 2026-12-09
 
 ## Baseline and handoff
-- Last independently verified published Android release: 0.16.12, build 100060 (main d41e9cc1b53da76c0062f330ed6b986bddf1866a).
+- Latest main source checked: 0.16.16, commit 5952485a173220f08cf94a1a695c345b7fda202e. Latest APK asset metadata not independently verified. Previous verified Android release: 0.16.12, build 100060.
 - Base for this incremental patch: 0.16.13-candidate, source commit 8f2a732b47044f8612481fe13f44c74bb99a2d75. The user tested the inline-photo implementation on a phone. Publication of 0.16.13 was not rechecked.
-- Previous candidate: 0.16.15 (checklists). Current working candidate: 0.16.16 (checklist creation, dedicated screen and editable widget geometry). Latest local incremental patch: Notatky-v0.16.16-candidate.patch, applies to 0.16.15; see final section below. The user supplied screenshots of 0.16.15 in use; the exact published release metadata was not rechecked.
+- Current working candidate: 0.16.17. Local incremental patch `Notatky-v0.16.17-candidate.patch` based on the verified 0.16.16 main source; no GitHub write or publication. The development branch still pointed to the earlier 0.16.13 handoff when checked.
 - No branch writes, commits to GitHub, APK publication or release operations in this update. Codex handles integration, Android build, tests and publication.
 
 ## Implemented in 0.16.14
@@ -46,3 +46,10 @@ Updated: 2026-12-05
 - 0.16.15 checklist markers parse unchanged. New marker suffix stores rotation and vertical scale only when different from the defaults; names, item states, note body and bitmap references remain compatible with current storage and backup. A standalone marker mixed with ordinary text does not enter the standalone screen or cause the note to be deleted by completing a widget. Downgrading to 0.16.15 cannot display the new geometry suffix.
 - Local tests: PhotoRulesTest passed 19 assertions, FloatingPhotoFlowTest passed 59,304, ChecklistRulesTest passed 3,122 checklist and 920 mixed-flow assertions. Tests cover legacy markers, extended markers, independent side/height scaling, rotated hit coordinates, tile gaps/non-control areas, five-item creation limit, standalone routing and text flow. Java syntax parser passed for all seven complete changed Java classes and the modified MainActivity fragments. Four localized checklist XML files have equal keys; all are well-formed.
 - Only local recovered source and verified patch contexts are available, not a complete Android checkout. The patch is checked against those local files; the Android API type-check, APK build and runtime/device behavior (including IME, standalone actions, accessibility and geometry gestures) remain unverified. Codex must apply against the actual 0.16.15 repository with `git apply --unidiff-zero --check` and `git apply --unidiff-zero`, run compilation/tests, verify the existing note functions, previous images and all list interactions on device, and publish only after validation.
+
+## Working candidate 0.16.17 — editor scrolling and note quick actions
+- Hid the two search navigation arrow buttons (handlers and jump implementation retained). Kept search count row height stable during debounced search refresh; entering edit mode does not select/jump to an old search hit. Preserve the reader's approximate top text offset when entering editing.
+- Added pin, star and reminder icons in the fixed bottom-left footer of the long-press note actions dialog. Uses existing toggle and reminder actions; blank-space/group/trash menus remain unchanged. No new UI strings.
+- Native note editor: vertical drag after touch slop, native taps/long press/horizontal gestures, bounded OverScroller inertia, cancelled on new touch, text changes, viewport size change and detach. Floating-note scroll releases also request inertia; photo/list controls and audio seeking keep their existing gesture handling.
+- Plain text bypasses attachment parsing when no marker start exists. Existing audio/photo spans with matching positions are retained instead of recreated after each keypress. Database, marker formats, backup, four locales, media and note actions unchanged.
+- Local validation: NoteScrollRulesTest passed 4,013 assertions; PhotoRulesTest passed 19; FloatingPhotoFlowTest passed 59,304; ChecklistRulesTest passed 3,122 checklist and 920 mixed-flow assertions. Java syntax parsing passed for three complete files and two recovered class fragments. All old Java hunk lines were matched to the published source; git apply checked against locally recovered exact contexts, including the complete InlinePhoto source. Main source 0.16.16 read-only check, no repository modification. Full Android compile, physical-device scrolling, Samsung keyboard/IME, photo/list and audio regression tests remain required.
