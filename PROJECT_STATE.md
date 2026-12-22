@@ -53,3 +53,14 @@ Updated: 2026-12-09
 - Native note editor: vertical drag after touch slop, native taps/long press/horizontal gestures, bounded OverScroller inertia, cancelled on new touch, text changes, viewport size change and detach. Floating-note scroll releases also request inertia; photo/list controls and audio seeking keep their existing gesture handling.
 - Plain text bypasses attachment parsing when no marker start exists. Existing audio/photo spans with matching positions are retained instead of recreated after each keypress. Database, marker formats, backup, four locales, media and note actions unchanged.
 - Local validation: NoteScrollRulesTest passed 4,013 assertions; PhotoRulesTest passed 19; FloatingPhotoFlowTest passed 59,304; ChecklistRulesTest passed 3,122 checklist and 920 mixed-flow assertions. Java syntax parsing passed for three complete files and two recovered class fragments. All old Java hunk lines were matched to the published source; git apply checked against locally recovered exact contexts, including the complete InlinePhoto source. Main source 0.16.16 read-only check, no repository modification. Full Android compile, physical-device scrolling, Samsung keyboard/IME, photo/list and audio regression tests remain required.
+
+ 
+## Working candidate 0.16.18 — title divider and contextual note search
+- Base: published/main source 0.16.17, commit d168133cdf8fcee823fcd1431d24f60b8b641257. The stale development handoff based on 0.16.13 was replaced with the 0.16.17 main baseline before this work. Main remains unchanged.
+- Added a subtle divider directly below a note title, matching the supplied reference.
+- Replaced the modal-only in-note search prompt with an inline search panel. The query remains visible, can be cleared with ×, shows a match counter, provides previous/next navigation, and lists contextual snippets with the matched text highlighted.
+- Selecting a result jumps to its exact position in the title or note body. Results are ordered by document position (title first); existing Unicode-aware fuzzy and multi-word matching remain enabled.
+- Version name set to 0.16.18; default version code set to 32.
+- Verification: GitHub source updates succeeded; reviewed integration against the 0.16.17 editor/search implementation. Android compilation, automated regression suite, APK installation and physical-device UI verification have not yet been run. No APK generated.
+- Candidate patch: `handoff/Notatky-v0.16.18-candidate.patch`, relative to 0.16.17 main commit above.
+- Codex handles publication; do not modify `main`.
