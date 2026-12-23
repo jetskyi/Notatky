@@ -64,3 +64,14 @@ Updated: 2026-12-23
 - Android lint reports 75 errors and 202 warnings. Comparison with published 0.16.17 found the same 75 errors, with no added or removed error messages. Lint remains failing on existing findings.
 - Android device and visual testing were not performed. Verify keyboard interaction, scrolling to results and embedded checklist highlighting on a phone.
 - Complete source patch: `handoff/Notatky-v0.16.18-verified.patch`, relative to the published 0.16.17 commit above. The original candidate patch is retained for reference and excluded from the verified patch.
+
+
+## Working candidate 0.16.19 — floating Google-style note search
+- Base remains the published 0.16.17 commit `d168133cdf8fcee823fcd1431d24f60b8b641257`; `development` is 15 commits ahead and 0 behind. `main` was not modified.
+- Replaced the inline search panel that occupied the note layout with a floating PopupWindow anchored below the toolbar search button. It overlays note content without pushing the note down.
+- The popup is borderless with a rounded surface and elevation. Outside taps dismiss it; the search button reopens it and preserves the query. Selecting a result navigates to its location and closes the suggestions. Previous/next arrows keep the popup open.
+- Applied the same popup behavior to standalone checklist search.
+- Added a clear separator below the search controls, white navigation arrows, and 8dp spacing between result tiles to prevent overlap.
+- Updated version name to 0.16.19 and default version code to 33.
+- Validation performed: inspected the edited source and integration points on `development`; confirmed `main` is unchanged and the branch diff is 15 commits ahead. No push-triggered GitHub Actions runs were returned. Android compilation, automated tests and device/UI verification have not been run for this candidate.
+- Candidate patch: `handoff/Notatky-v0.16.19-candidate.patch`, relative to published 0.16.17.
