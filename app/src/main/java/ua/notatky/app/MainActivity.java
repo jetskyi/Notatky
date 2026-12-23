@@ -237,7 +237,7 @@ public class MainActivity extends Activity {
   popup.setInputMethodMode(PopupWindow.INPUT_METHOD_NEEDED);popup.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
   if(Build.VERSION.SDK_INT>=29)popup.setTouchModal(false);
   noteSearchPopup=popup;
-  popup.setOnDismissListener(()->{if(noteSearchPopup==popup)noteSearchPopup=null;hideKeyboard();});
+  popup.setOnDismissListener(()->{if(noteSearchPopup==popup)noteSearchPopup=null;if(panel.getParent() instanceof ViewGroup)((ViewGroup)panel.getParent()).removeView(panel);hideKeyboard();});
   int[] anchor=new int[2],origin=new int[2];searchButton.getLocationOnScreen(anchor);screen.getLocationOnScreen(origin);
   int left=origin[0]+dp(12),xoff=left-anchor[0];
   popup.showAsDropDown(searchButton,xoff,dp(2),Gravity.NO_GRAVITY);
