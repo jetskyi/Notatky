@@ -21,7 +21,7 @@ final class ChecklistScreen {
   a.tool("customize",a.tr(R.string.individual_note),()->{commitPending();IndividualAppearanceEditor.open(a,id,null);});a.tool("search",a.tr(R.string.s028),this::toggleSearch);a.more(()->{commitPending();a.noteMenu(id);});
   scroll=new ScrollView(a);scroll.setFillViewport(true);content=a.column();content.setPadding(a.dp(12),a.dp(12),a.dp(12),a.dp(12));scroll.addView(content,new ScrollView.LayoutParams(-1,-2));
   searchPanel=new NoteSearchPanel(a,search,q->{search=q;matchIndex=-1;render();},this::nextMatch,this::selectMatch);
-  searchPanel.setVisibility(View.GONE);a.root.addView(searchPanel,new LinearLayout.LayoutParams(-1,-2));
+  searchPanel.setVisibility(View.GONE);
   a.root.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
   LinearLayout bottom=a.row();bottom.setBackgroundColor(a.bottomColor);TextView folderView=a.text(folder.isEmpty()?a.tr(R.string.no_folder):folder,14,a.readableOn(a.folderInk,a.bottomColor));folderView.setOnClickListener(v->{commitPending();a.assignFolder(id);});a.flex(bottom,folderView);
   bottom.addView(a.flagIcon(true,starred,a.tr(starred?R.string.unstar_note:R.string.star_note),()->a.toggleFlag(id,"starred")),new LinearLayout.LayoutParams(a.dp(46),a.dp(48)));bottom.addView(a.flagIcon(false,pin,a.tr(pin?R.string.unpin_note:R.string.pin_note),()->a.toggleFlag(id,"pinned")),new LinearLayout.LayoutParams(a.dp(46),a.dp(48)));
@@ -36,9 +36,8 @@ final class ChecklistScreen {
  void refreshStatus(){backStep.setVisibility(undo.isEmpty()?View.GONE:View.VISIBLE);forwardStep.setVisibility(redo.isEmpty()?View.GONE:View.VISIBLE);ChecklistRules.Progress p=spec.list().progress();greenCount.setText("✓ "+p.done());redCount.setText("✕ "+p.skipped());totalCount.setText((p.done()+p.skipped())+" / "+p.total());progressBar.setContentDescription((p.done()+p.skipped())+" / "+p.total());progressBar.invalidate();for(int i=0;i<checks.size();i++){View v=checks.get(i);ChecklistRules.Item item=spec.list().items().get(i);v.setContentDescription(item.text()+" — "+a.tr(item.state()==ChecklistRules.DONE?R.string.checklist_state_done:item.state()==ChecklistRules.SKIPPED?R.string.checklist_state_skipped:R.string.checklist_state_pending));v.invalidate();}}
  CharSequence highlighted(String text,View row){if(prepared==null)return text;List<Search.Hit> hits=prepared.find(text,()->false);if(hits.isEmpty())return text;SpannableString result=new SpannableString(text);for(Search.Hit hit:hits)if(hit.start()>=0&&hit.end()<=text.length()&&hit.end()>hit.start())result.setSpan(new BackgroundColorSpan(a.dark?0xff61522f:0xffffe2a0),hit.start(),hit.end(),Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);return result;}
  void toggleSearch(){
-  if(searchPanel.getVisibility()==View.VISIBLE){searchPanel.setVisibility(View.GONE);a.hideKeyboardIfPresent();return;}
-  searchPanel.setVisibility(View.VISIBLE);searchPanel.input.requestFocus();searchPanel.input.setSelection(searchPanel.input.length());
-  ((android.view.inputmethod.InputMethodManager)a.getSystemService(android.content.Context.INPUT_METHOD_SERVICE)).showSoftInput(searchPanel.input,android.view.inputmethod.InputMethodManager.SHOW_IMPLICIT);
+  if(a.noteSearchPopup!=null&&a.noteSearchPopup.isShowing()){a.dismissNoteSearchPopup();return;}
+  a.showNoteSearchPopup(searchPanel);
  }
  void nextMatch(int delta){
   if(matches.isEmpty())return;
