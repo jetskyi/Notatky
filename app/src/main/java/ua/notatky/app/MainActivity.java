@@ -224,7 +224,7 @@ public class MainActivity extends Activity {
 
  void buildNoteSearchPanel(){
   noteSearchPanel=new NoteSearchPanel(this,inner,q->{inner=q;highlight();},
-   delta->jump(delta,null),index->{if(index>=0&&index<locatedHits.size()){hitIndex=index;jump(0,null);}});
+   delta->jump(delta,null),index->{if(index>=0&&index<locatedHits.size()){hitIndex=index;jump(0,null);dismissNoteSearchPopup();}});
  }
  void showNoteSearchPopup(NoteSearchPanel panel){
   if(panel==null||searchButton==null||screen==null)return;
