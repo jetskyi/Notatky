@@ -3,12 +3,12 @@ def signingEnv = ['NOTATKY_KEYSTORE', 'NOTATKY_STORE_PASSWORD', 'NOTATKY_KEY_ALI
 def hasReleaseSigning = signingEnv.every { System.getenv(it) }
 def migrationSigning = providers.gradleProperty('notatkyMigrationSigning').getOrElse('false') == 'true'
 if (migrationSigning && !hasReleaseSigning) throw new GradleException('Migration APK requires the permanent signing key.')
-def requestedCode = providers.gradleProperty('notatkyVersionCode').getOrElse('34')
+def requestedCode = providers.gradleProperty('notatkyVersionCode').getOrElse('35')
 if (!(requestedCode ==~ /[1-9][0-9]*/) || requestedCode.toLong() > 2100000000L) {
  throw new GradleException('notatkyVersionCode must be an integer from 1 to 2100000000')
 }
 android { namespace 'ua.notatky.app'; compileSdk 35
- defaultConfig { applicationId 'ua.notatky.app'; minSdk 26; targetSdk 34; versionCode requestedCode.toInteger(); versionName '0.16.20' }
+ defaultConfig { applicationId 'ua.notatky.app'; minSdk 26; targetSdk 34; versionCode requestedCode.toInteger(); versionName '0.16.21' }
  compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
  signingConfigs {
   if (hasReleaseSigning) {
