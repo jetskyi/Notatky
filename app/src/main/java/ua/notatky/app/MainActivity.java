@@ -237,17 +237,18 @@ public class MainActivity extends Activity {
   popup.setInputMethodMode(PopupWindow.INPUT_METHOD_NEEDED);popup.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
   if(Build.VERSION.SDK_INT>=29)popup.setTouchModal(false);
   noteSearchPopup=popup;
-  popup.setOnDismissListener(()->{if(noteSearchPopup==popup)noteSearchPopup=null;android.os.IBinder token=panel.input.getWindowToken();if(panel.getParent() instanceof ViewGroup)((ViewGroup)panel.getParent()).removeView(panel);if(token!=null)((android.view.inputmethod.InputMethodManager)getSystemService(INPUT_METHOD_SERVICE)).hideSoftInputFromWindow(token,0);});
+  popup.setOnDismissListener(()->{if(noteSearchPopup==popup)noteSearchPopup=null;android.os.IBinder token=noteSearchMode&&toolbarSearchInput!=null?toolbarSearchInput.getWindowToken():panel.input.getWindowToken();if(panel.getParent() instanceof ViewGroup)((ViewGroup)panel.getParent()).removeView(panel);if(token!=null)((android.view.inputmethod.InputMethodManager)getSystemService(INPUT_METHOD_SERVICE)).hideSoftInputFromWindow(token,0);});
   int[] anchor=new int[2],origin=new int[2];searchButton.getLocationOnScreen(anchor);screen.getLocationOnScreen(origin);
   int left=origin[0]+dp(12),xoff=left-anchor[0];
   popup.showAsDropDown(searchButton,xoff,dp(2),Gravity.NO_GRAVITY);
-  panel.input.requestFocus();panel.input.setSelection(panel.input.length());
-  panel.input.post(()->{if(popup.isShowing())((android.view.inputmethod.InputMethodManager)getSystemService(INPUT_METHOD_SERVICE)).showSoftInput(panel.input,android.view.inputmethod.InputMethodManager.SHOW_IMPLICIT);});
+  EditText activeSearchInput=noteSearchMode&&toolbarSearchInput!=null?toolbarSearchInput:panel.input;
+  activeSearchInput.requestFocus();activeSearchInput.setSelection(activeSearchInput.length());
+  activeSearchInput.post(()->{if(popup.isShowing())((android.view.inputmethod.InputMethodManager)getSystemService(INPUT_METHOD_SERVICE)).showSoftInput(activeSearchInput,android.view.inputmethod.InputMethodManager.SHOW_IMPLICIT);});
  }
  void dismissNoteSearchPopup(){if(noteSearchPopup!=null&&noteSearchPopup.isShowing())noteSearchPopup.dismiss();}
  void toggleNoteSearch(){
   if(noteSearchPanel==null)return;
-  if(!noteSearchMode){enterNoteSearchMode(noteSearchPanel);return;}
+  if(!noteSearchMode){renderNoteSearchResults();enterNoteSearchMode(noteSearchPanel);return;}
   if(noteSearchPopup!=null&&noteSearchPopup.isShowing()){dismissNoteSearchPopup();return;}
   renderNoteSearchResults();showNoteSearchPopup(noteSearchPanel);
  }
@@ -291,7 +292,7 @@ public class MainActivity extends Activity {
 
  void save(long id,String b){ContentValues v=val("body",b);v.put("edited",System.currentTimeMillis());db.update("notes",id,v);pending=null;}void flush(){if(pending!=null){handler.removeCallbacks(pending);pending.run();pending=null;}}@Override protected void onResume(){super.onResume();if(!Prefs.languageLocale(this).equals(uk)||!Prefs.deviceLocale(this).equals(tutorialDeviceLocale)){flush();recreate();return;}resumed=true;syncGifCovers();refreshTrashInBackground();handler.removeCallbacks(trashTicker);handler.postDelayed(trashTicker,60000);if(tour!=null&&hasWindowFocus())tour.focus(true);}
  @Override public void onWindowFocusChanged(boolean focus){super.onWindowFocusChanged(focus);if(tour!=null)tour.focus(focus);if(focus)refreshQuickHistory();}
- @Override protected void onPause(){if(audio!=null)audio.pause();if(tour!=null)tour.focus(false);resumed=false;handler.removeCallbacks(trashTicker);syncGifCovers();flush();super.onPause();}@Override public void onBackPressed(){if(audio!=null&&audio.cancelMove())return;if(tour!=null&&tour.active()){tour.finish();return;}if(drawerView!=null){closeDrawer();return;}if(!settingsPage.isEmpty()){if(settingsPage.equals("main"))leaveSettings();else showSettingsPage("main");return;}if(noteSearchPopup!=null&&noteSearchPopup.isShowing()){dismissNoteSearchPopup();return;}if(active!=0)finishEditor();else if(homeVisible&&!query.isEmpty()){query="";home();}else if(!homeVisible||trash||quickSection!=QuickSections.Kind.ALL||folderFilter!=null)setSection(false,false,null);else super.onBackPressed();}
+ @Override protected void onPause(){if(audio!=null)audio.pause();if(tour!=null)tour.focus(false);resumed=false;handler.removeCallbacks(trashTicker);syncGifCovers();flush();super.onPause();}@Override public void onBackPressed(){if(noteSearchMode){exitNoteSearchMode();return;}if(audio!=null&&audio.cancelMove())return;if(tour!=null&&tour.active()){tour.finish();return;}if(drawerView!=null){closeDrawer();return;}if(!settingsPage.isEmpty()){if(settingsPage.equals("main"))leaveSettings();else showSettingsPage("main");return;}if(noteSearchPopup!=null&&noteSearchPopup.isShowing()){dismissNoteSearchPopup();return;}if(active!=0)finishEditor();else if(homeVisible&&!query.isEmpty()){query="";home();}else if(!homeVisible||trash||quickSection!=QuickSections.Kind.ALL||folderFilter!=null)setSection(false,false,null);else super.onBackPressed();}
  void moveToTrash(long id){confirm(tr(R.string.s046),()->{flush();rememberScroll();db.update("notes",id,val("deleted",1));trashChanged();if(active==id)home();else if(homeVisible)render();toast(tr(R.string.trash_moved));});}
  void trashChanged(){TrashReceiver.schedule(this,db);ReminderReceiver.all(this);}
  final Runnable trashTicker=new Runnable(){public void run(){if(!resumed||isDestroyed())return;if(homeVisible&&trash&&drawerView==null)refreshTrashInBackground();handler.postDelayed(this,60000);}};
