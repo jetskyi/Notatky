@@ -25,7 +25,7 @@ final class NoteSearchPanel extends LinearLayout {
         input.setTextColor(a.INK);input.setHintTextColor(a.MUT);input.setHint(a.tr(R.string.s028));
         input.setBackgroundColor(android.graphics.Color.TRANSPARENT);input.setGravity(Gravity.CENTER_VERTICAL);
         input.setIncludeFontPadding(false);input.setPadding(a.dp(6),0,a.dp(6),0);input.setText(query);
-        a.flex(controls,input,new LayoutParams(0,a.dp(44),1f));
+        controls.addView(input,new LayoutParams(0,a.dp(44),1f));
         View clear=a.icon("close",a.tr(R.string.cover_clear),()->{input.setText("");input.requestFocus();});
         controls.addView(clear,new LayoutParams(a.dp(40),a.dp(44)));
         count=a.text("0",13,a.ACC);count.setGravity(Gravity.CENTER);count.setIncludeFontPadding(false);count.setPadding(0,0,0,0);
