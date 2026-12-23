@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="note_search_previous">Предыдущее совпадение</string>
+    <string name="note_search_next">Следующее совпадение</string>
+    <string name="note_search_empty">Совпадений не найдено</string>
+</resources>

@@ -58,7 +58,7 @@ final class InlinePhoto {
  int measuredHeight(int measuredWidth){if(!active())return 0;int width=Math.max(1,measuredWidth-field.getTotalPaddingLeft()-field.getTotalPaddingRight());PhotoFlow f=flow(width);int height=f.height();PhotoControls p=controls(f);if(p!=null)height=Math.max(height,(int)Math.ceil(p.toolbar.bottom)+a.dp(4));return height+field.getTotalPaddingTop()+field.getTotalPaddingBottom();}
  int maxScroll(){return !active()||!a.editing?0:Math.max(0,measuredHeight(Math.max(field.getWidth(),available()+field.getTotalPaddingLeft()+field.getTotalPaddingRight()))-field.getHeight());}
  static void drawImage(Canvas c,Bitmap b,PhotoRules.Spec s,PhotoGeometry.Shape shape,Paint p){c.save();c.translate((float)shape.cx(),(float)shape.cy());c.rotate(shape.angle());if(s.flip())c.scale(-1,1);RectF r=new RectF((float)-shape.width()/2,(float)-shape.height()/2,(float)shape.width()/2,(float)shape.height()/2);p.setStyle(Paint.Style.FILL);p.setColor(b==null?0xff777777:Color.WHITE);p.setFilterBitmap(true);if(b==null)c.drawRect(r,p);else c.drawBitmap(b,null,r,p);c.restore();}
- boolean drawFlow(Canvas c){if(!active())return false;PhotoFlow f=current();c.save();c.translate(field.getTotalPaddingLeft(),field.getTotalPaddingTop());Rect clip=c.getClipBounds();for(PhotoFlowEngine.Placement placed:f.engine.photos){PhotoGeometry.Rect b=placed.shape().bounds();if(b.bottom()<clip.top||b.top()>clip.bottom)continue;if(placed.anchor().spec().list()!=null)checklist.draw(c,placed.anchor().spec(),placed.shape());else drawImage(c,bitmap(placed.anchor().spec().id()),placed.anchor().spec(),placed.shape(),imagePaint);}
+ boolean drawFlow(Canvas c){if(!active())return false;PhotoFlow f=current();c.save();c.translate(field.getTotalPaddingLeft(),field.getTotalPaddingTop());Rect clip=c.getClipBounds();for(PhotoFlowEngine.Placement placed:f.engine.photos){PhotoGeometry.Rect b=placed.shape().bounds();if(b.bottom()<clip.top||b.top()>clip.bottom)continue;if(placed.anchor().spec().list()!=null)checklist.draw(c,placed.anchor().spec(),placed.shape(),placed.anchor().key());else drawImage(c,bitmap(placed.anchor().spec().id()),placed.anchor().spec(),placed.shape(),imagePaint);}
   ink.setColor(a.ACC);ink.setStyle(Paint.Style.FILL);int st=field.getSelectionStart(),en=field.getSelectionEnd();boolean focused=field.hasFocus()&&st>=0&&en>=0;
   f.draw(c,Math.max(0,st),Math.max(0,en),focused&&a.editing&&selectedStart<0&&(SystemClock.uptimeMillis()/500)%2==0,focused&&selectionMode!=null,ink);
   if(a.audio.moveId!=null){ink.setStyle(Paint.Style.STROKE);ink.setStrokeWidth(a.dp(1.5f));ink.setPathEffect(new DashPathEffect(new float[]{a.dp(5),a.dp(4)},0));for(PhotoFlowEngine.Slot slot:f.engine.slots){int pos=f.offsets.raw(slot.offset());if(pos<a.audio.moveStart||pos>a.audio.moveEnd)c.drawLine(0,slot.top()+a.dp(2),f.width,slot.top()+a.dp(2),ink);}ink.setPathEffect(null);ink.setStyle(Paint.Style.FILL);}
@@ -66,7 +66,24 @@ final class InlinePhoto {
  }
  float contentX(float x){return x+field.getScrollX()-field.getTotalPaddingLeft();}float contentY(float y){return y+field.getScrollY()-field.getTotalPaddingTop();}
  int offset(float localX,float localY){return current().offsetAt(contentX(localX),contentY(localY));}
+ boolean revealWidget(int rawStart,int itemIndex){
+  if(!active()||field.getWidth()<=0||field.getHeight()<=0)return false;
+  for(PhotoFlowEngine.Placement placement:current().engine.photos){
+   if(placement.anchor().key()!=rawStart||placement.anchor().spec().list()==null)continue;
+   ChecklistRules.Layout layout=new ChecklistRules.Layout(placement.anchor().spec().list());
+   float y=layout.header/2f;
+   if(itemIndex>=0&&itemIndex<layout.rows.size()){ChecklistRules.Row row=layout.rows.get(itemIndex);y=row.top()+row.height()/2f;}
+   PhotoGeometry.Shape shape=placement.shape();
+   PhotoGeometry.Point point=shape.at(0,(y/layout.height-.5)*shape.height());
+   int top=(int)point.y()+field.getTotalPaddingTop();
+   return revealBounds(top,top+a.dp(24));
+  }
+  return reveal(rawStart);
+ }
  boolean reveal(int offset){if(!active()||field.getWidth()<=0||field.getHeight()<=0)return false;PhotoFlow.Caret p=current().caret(offset);int top=(int)p.y()+field.getTotalPaddingTop(),bottom=(int)Math.ceil(p.y()+p.height())+field.getTotalPaddingTop();
+  return revealBounds(top,bottom);
+ }
+ boolean revealBounds(int top,int bottom){
   if(!a.editing&&a.readerScroll!=null){int old=a.readerScroll.getScrollY();if(top<old||bottom>old+a.readerScroll.getHeight()){a.readerScroll.smoothScrollTo(0,Math.max(0,top-a.dp(24)));return true;}return false;}
   int old=field.getScrollY(),next=old;if(top<old)next=top-a.dp(6);else if(bottom>old+field.getHeight()-a.dp(8))next=bottom-field.getHeight()+a.dp(12);next=PhotoRules.clamp(next,0,maxScroll());if(old!=next){field.scrollTo(0,next);return true;}return false;
  }

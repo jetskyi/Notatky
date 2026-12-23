@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="note_search_previous">Previous match</string>
+    <string name="note_search_next">Next match</string>
+    <string name="note_search_empty">No matches found</string>
+</resources>

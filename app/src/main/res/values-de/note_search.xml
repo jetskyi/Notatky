@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="note_search_previous">Vorheriger Treffer</string>
+    <string name="note_search_next">Nächster Treffer</string>
+    <string name="note_search_empty">Keine Treffer gefunden</string>
+</resources>

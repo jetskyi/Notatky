@@ -1,12 +1,12 @@
 # PROJECT_STATE
 
-Updated: 2026-12-09
+Updated: 2026-12-23
 
 ## Baseline and handoff
-- Latest main source checked: 0.16.16, commit 5952485a173220f08cf94a1a695c345b7fda202e. Latest APK asset metadata not independently verified. Previous verified Android release: 0.16.12, build 100060.
-- Base for this incremental patch: 0.16.13-candidate, source commit 8f2a732b47044f8612481fe13f44c74bb99a2d75. The user tested the inline-photo implementation on a phone. Publication of 0.16.13 was not rechecked.
-- Current working candidate: 0.16.17. Local incremental patch `Notatky-v0.16.17-candidate.patch` based on the verified 0.16.16 main source; no GitHub write or publication. The development branch still pointed to the earlier 0.16.13 handoff when checked.
-- No branch writes, commits to GitHub, APK publication or release operations in this update. Codex handles integration, Android build, tests and publication.
+
+- Published 0.16.17: tag `build-100070`, commit `d168133cdf8fcee823fcd1431d24f60b8b641257`.
+- Working branch: `development`. The 0.16.18 candidate was already based on that published commit.
+- The release workflow and permanent signing configuration remain unchanged. No release was published during this review.
 
 ## Implemented in 0.16.14
 - Replaced the full-width inline photo ReplacementSpan with a floating-rectangle layout. The existing native Editable remains the single source of note text and IME input. Photo markers occupy zero native layout width and are excluded from the visible flow; actual text is measured in free intervals around the transformed photo polygon, including across newline boundaries and around multiple images.
@@ -54,13 +54,13 @@ Updated: 2026-12-09
 - Plain text bypasses attachment parsing when no marker start exists. Existing audio/photo spans with matching positions are retained instead of recreated after each keypress. Database, marker formats, backup, four locales, media and note actions unchanged.
 - Local validation: NoteScrollRulesTest passed 4,013 assertions; PhotoRulesTest passed 19; FloatingPhotoFlowTest passed 59,304; ChecklistRulesTest passed 3,122 checklist and 920 mixed-flow assertions. Java syntax parsing passed for three complete files and two recovered class fragments. All old Java hunk lines were matched to the published source; git apply checked against locally recovered exact contexts, including the complete InlinePhoto source. Main source 0.16.16 read-only check, no repository modification. Full Android compile, physical-device scrolling, Samsung keyboard/IME, photo/list and audio regression tests remain required.
 
- 
-## Working candidate 0.16.18 — title divider and contextual note search
-- Base: published/main source 0.16.17, commit d168133cdf8fcee823fcd1431d24f60b8b641257. The stale development handoff based on 0.16.13 was replaced with the 0.16.17 main baseline before this work. Main remains unchanged.
-- Added a subtle divider directly below a note title, matching the supplied reference.
-- Replaced the modal-only in-note search prompt with an inline search panel. The query remains visible, can be cleared with ×, shows a match counter, provides previous/next navigation, and lists contextual snippets with the matched text highlighted.
-- Selecting a result jumps to its exact position in the title or note body. Results are ordered by document position (title first); existing Unicode-aware fuzzy and multi-word matching remain enabled.
-- Version name set to 0.16.18; default version code set to 32.
-- Verification: GitHub source updates succeeded; reviewed integration against the 0.16.17 editor/search implementation. Android compilation, automated regression suite, APK installation and physical-device UI verification have not yet been run. No APK generated.
-- Candidate patch: `handoff/Notatky-v0.16.18-candidate.patch`, relative to 0.16.17 main commit above.
-- Codex handles publication; do not modify `main`.
+
+## Verified candidate 0.16.18
+
+- Local version name 0.16.18, default build/versionCode 32. CI continues to allocate increasing version codes using its existing workflow.
+- Corrected invalid Java escape sequences in the candidate and kept focus in the search input while typing. The search panel now supports clearing, previous/next navigation, contextual result selection and an empty-result message in all four languages.
+- Search results follow title and body order. Embedded checklist labels are searched as visible text, with correct original marker positions, highlighting and navigation. Standalone checklists use the same search panel. The title divider stays with the title when a note background is enabled.
+- Added deterministic search and locale tests. Java regression suites and desktop SQLite regression tests passed. Android debug and signed release builds were verified locally with the existing permanent certificate and package `ua.notatky.app`.
+- Android lint reports 75 errors and 202 warnings. Comparison with published 0.16.17 found the same 75 errors, with no added or removed error messages. Lint remains failing on existing findings.
+- Android device and visual testing were not performed. Verify keyboard interaction, scrolling to results and embedded checklist highlighting on a phone.
+- Complete source patch: `handoff/Notatky-v0.16.18-verified.patch`, relative to the published 0.16.17 commit above. The original candidate patch is retained for reference and excluded from the verified patch.
