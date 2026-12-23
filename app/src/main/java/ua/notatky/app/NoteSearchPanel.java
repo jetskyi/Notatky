@@ -13,6 +13,7 @@ final class NoteSearchPanel extends LinearLayout {
     final EditText input;
     final TextView count, empty;
     final ListView list;
+    final LinearLayout controls;
     final Results adapter = new Results();
     List<NoteSearch.Match> matches = Collections.emptyList();
     int selected = -1;
@@ -47,7 +48,9 @@ final class NoteSearchPanel extends LinearLayout {
         });
         update(Collections.emptyList(),-1,false);
     }
-    void showToolbarResultsOnly(){input.setVisibility(GONE);controls.getChildAt(1).setVisibility(GONE);controls.setGravity(Gravity.CENTER);}\n    void showFullSearchControls(){input.setVisibility(VISIBLE);controls.getChildAt(1).setVisibility(VISIBLE);controls.setGravity(Gravity.CENTER_VERTICAL);}\n    void update(List<NoteSearch.Match> found,int index,boolean hasQuery){
+    void showToolbarResultsOnly(){input.setVisibility(GONE);controls.getChildAt(1).setVisibility(GONE);controls.setGravity(Gravity.CENTER);}
+    void showFullSearchControls(){input.setVisibility(VISIBLE);controls.getChildAt(1).setVisibility(VISIBLE);controls.setGravity(Gravity.CENTER_VERTICAL);}
+    void update(List<NoteSearch.Match> found,int index,boolean hasQuery){
         matches=found;selected=index;
         count.setText(hasQuery?(index<0?"0":Integer.toString(index+1))+" / "+found.size():"0");
         empty.setVisibility(hasQuery&&found.isEmpty()?VISIBLE:GONE);
