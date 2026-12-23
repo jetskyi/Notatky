@@ -74,3 +74,14 @@ Updated: 2026-12-23
 - Search controls have a separator, white arrows and spaced result tiles. Version name is 0.16.19 and the default local version code is 33. CI version allocation and signing remain unchanged.
 - Android release compilation and permanent-signature verification are performed with release versionCode 100072. Java regression suites and locale resource checks are run locally. Physical-device and visual verification remain outstanding.
 - Source patch: `handoff/Notatky-v0.16.19-candidate.patch`. Its baseline is published 0.16.17. The release-specific verified patch is based on 0.16.18.
+
+
+## Working candidate 0.16.20 — toolbar-integrated search
+- Base remains the current published `main` commit `d168133cdf8fcee823fcd1431d24f60b8b641257`; no changes were made to `main`.
+- When search is activated in a note, the normal toolbar content (date/title and action icons) is temporarily replaced by a single search icon and a dedicated search text field. The field displays the localized Search hint and a clear accent underline.
+- The result popup remains a separate floating surface below the toolbar. Its duplicate query/clear controls are hidden in this mode; only the centered match counter and previous/next arrows remain above the result list.
+- Scrolling the note or standalone checklist exits search mode, dismisses the popup and restores the original toolbar. Back also restores it. Tapping outside dismisses only the popup; the search toolbar can reopen it without losing the query.
+- Balanced the popup counter/navigation controls vertically and horizontally. The same toolbar behavior is wired to standalone checklists.
+- Candidate version name 0.16.20, default local version code 34.
+- Source integration reviewed. Android compilation, automated regression tests and device verification have not been run for this candidate.
+- Candidate patch: `handoff/Notatky-v0.16.20-candidate.patch`, relative to the published main baseline above.
