@@ -37,7 +37,6 @@ final class InlineAudio {
   private void clearNoteVelocity(){if(noteVelocity!=null){noteVelocity.recycle();noteVelocity=null;}}
   private void endTextDrag(){dragCandidate=false;noteDragging=false;scrollPointer=-1;if(getParent()!=null)getParent().requestDisallowInterceptTouchEvent(false);}
   @Override public boolean dispatchTouchEvent(MotionEvent event){
-   if(a.editing) a.noteSearchTouch(event);
    int action=event.getActionMasked();if(action==MotionEvent.ACTION_DOWN){stopNoteFling();clearNoteVelocity();noteVelocity=VelocityTracker.obtain();scrollPointer=event.getPointerId(0);}
    if(noteVelocity!=null)noteVelocity.addMovement(event);
    try{return super.dispatchTouchEvent(event);}finally{if(action==MotionEvent.ACTION_UP||action==MotionEvent.ACTION_CANCEL){clearNoteVelocity();endTextDrag();}}
