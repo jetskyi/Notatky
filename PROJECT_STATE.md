@@ -85,3 +85,13 @@ Updated: 2026-12-23
 - Version name 0.16.20, default local version code 34. Release build uses versionCode 100073 and the existing permanent signing certificate.
 - Android release compilation, certificate and package checks, 39 Java regression suites and locale resource checks are performed locally. Physical-device and visual testing remain outstanding.
 - The original candidate patch is retained. The release-specific verified patch is `handoff/Notatky-v0.16.20-verified.patch`, relative to published 0.16.19.
+
+
+## Working candidate 0.16.21 — restore original floating search UI and align controls
+- Reverted the toolbar-replacement/search-mode changes introduced for 0.16.20. The note title/date and normal toolbar icons remain visible exactly as in the prior 0.16.19 floating-search behavior.
+- Restored the same prior behavior for standalone checklist search. No toolbar replacement, scroll-to-exit mode, or special search toolbar remains.
+- Kept the floating search popup and result tiles. Only the popup controls were adjusted: clear icon, match counter, previous arrow and next arrow now share a consistent 44dp control height and are centered vertically. Navigation arrows use the app's vector-drawn icon views instead of text glyphs, avoiding font-baseline misalignment.
+- Search input is also centered vertically in the same 44dp row. Existing popup divider, spacing, white icon theme and result selection behavior are retained.
+- Candidate version name 0.16.21, default local version code 35.
+- Source-level integration checks confirm the toolbar-mode methods are absent and the original popup toggle is restored. Android compilation, automated tests and physical-device verification have not been run for this candidate.
+- Candidate patch: `handoff/Notatky-v0.16.21-candidate.patch`, relative to the published main baseline.
