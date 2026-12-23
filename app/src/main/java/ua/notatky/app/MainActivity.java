@@ -229,7 +229,7 @@ public class MainActivity extends Activity {
  void showNoteSearchPopup(NoteSearchPanel panel){
   if(panel==null||searchButton==null||screen==null)return;
   if(noteSearchPopup!=null&&noteSearchPopup.isShowing())noteSearchPopup.dismiss();
-  FrameLayout shell=new FrameLayout(this);shell.setPadding(0,0,0,0);shell.setBackground(bg(CARD,12));shell.setClipToOutline(true);
+  FrameLayout shell=new FrameLayout(this);shell.setPadding(0,0,0,0);GradientDrawable popupBackground=new GradientDrawable();popupBackground.setColor(CARD);popupBackground.setCornerRadius(dp(12));shell.setBackground(popupBackground);shell.setClipToOutline(true);
   shell.addView(panel,new FrameLayout.LayoutParams(-1,-2));
   PopupWindow popup=new PopupWindow(shell,Math.max(dp(240),screen.getWidth()-dp(24)),-2,true);
   popup.setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(Color.TRANSPARENT));
