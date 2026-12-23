@@ -1,0 +1,234 @@
+diff --git a/PROJECT_STATE.md b/PROJECT_STATE.md
+index 48b9efcb2e5dd2db3a2d059283a33354d35af101..19280b129df0bb3e28cf816794cec18606a84100 100644
+--- a/PROJECT_STATE.md
++++ b/PROJECT_STATE.md
+@@ -85,3 +85,13 @@ Updated: 2026-12-23
+ - Version name 0.16.20, default local version code 34. Release build uses versionCode 100073 and the existing permanent signing certificate.
+ - Android release compilation, certificate and package checks, 39 Java regression suites and locale resource checks are performed locally. Physical-device and visual testing remain outstanding.
+ - The original candidate patch is retained. The release-specific verified patch is `handoff/Notatky-v0.16.20-verified.patch`, relative to published 0.16.19.
++
++
++## Verified 0.16.21 — floating search controls
++
++- Release base: published 0.16.20, tag `build-100073`. Main remains unchanged.
++- Restored the original floating search popup and the normal note and checklist toolbar. Removed the obsolete toolbar-search scroll hook and view left behind by the rollback.
++- The popup uses a centered 44dp control row for the input, clear icon, match count and vector navigation icons. The divider, result tiles and selection behavior remain in place.
++- Version name 0.16.21, default local version code 35. Release build uses versionCode 100074 and the existing permanent signing certificate.
++- Android release compilation, certificate and package checks, 39 Java regression suites and locale resource checks are performed locally. Physical-device and visual testing remain outstanding.
++- The original candidate patch is retained. The release-specific verified patch is `handoff/Notatky-v0.16.21-verified.patch`, relative to published 0.16.20.
+diff --git a/app/build.gradle b/app/build.gradle
+index 0dc0fb3036d8fe9162621ac06b76cdd7645d7011..500e6744c886cd7ac35aeddd89e83dbfd546d41a 100644
+--- a/app/build.gradle
++++ b/app/build.gradle
+@@ -3,12 +3,12 @@ def signingEnv = ['NOTATKY_KEYSTORE', 'NOTATKY_STORE_PASSWORD', 'NOTATKY_KEY_ALI
+ def hasReleaseSigning = signingEnv.every { System.getenv(it) }
+ def migrationSigning = providers.gradleProperty('notatkyMigrationSigning').getOrElse('false') == 'true'
+ if (migrationSigning && !hasReleaseSigning) throw new GradleException('Migration APK requires the permanent signing key.')
+-def requestedCode = providers.gradleProperty('notatkyVersionCode').getOrElse('34')
++def requestedCode = providers.gradleProperty('notatkyVersionCode').getOrElse('35')
+ if (!(requestedCode ==~ /[1-9][0-9]*/) || requestedCode.toLong() > 2100000000L) {
+  throw new GradleException('notatkyVersionCode must be an integer from 1 to 2100000000')
+ }
+ android { namespace 'ua.notatky.app'; compileSdk 35
+- defaultConfig { applicationId 'ua.notatky.app'; minSdk 26; targetSdk 34; versionCode requestedCode.toInteger(); versionName '0.16.20' }
++ defaultConfig { applicationId 'ua.notatky.app'; minSdk 26; targetSdk 34; versionCode requestedCode.toInteger(); versionName '0.16.21' }
+  compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+  signingConfigs {
+   if (hasReleaseSigning) {
+diff --git a/app/src/main/java/ua/notatky/app/ChecklistScreen.java b/app/src/main/java/ua/notatky/app/ChecklistScreen.java
+index 97900f531761b501b91e5892e1398aa6ae9ff980..860549389a2e13140475d607481d4171c1ef57dc 100644
+--- a/app/src/main/java/ua/notatky/app/ChecklistScreen.java
++++ b/app/src/main/java/ua/notatky/app/ChecklistScreen.java
+@@ -19,7 +19,7 @@ final class ChecklistScreen {
+   a.editor=new EditText(a);a.editor.setText(body);a.titleEditor=new EditText(a);a.titleEditor.setText(noteTitle);a.readerScroll=null;
+   a.tool("undo",a.tr(R.string.undo),()->history(false));backStep=a.bar.getChildAt(a.bar.getChildCount()-1);a.tool("redo",a.tr(R.string.redo),()->history(true));forwardStep=a.bar.getChildAt(a.bar.getChildCount()-1);
+   a.tool("customize",a.tr(R.string.individual_note),()->{commitPending();IndividualAppearanceEditor.open(a,id,null);});a.tool("search",a.tr(R.string.s028),this::toggleSearch);a.more(()->{commitPending();a.noteMenu(id);});
+-  scroll=new NoteSearchScrollView(a);scroll.setFillViewport(true);content=a.column();content.setPadding(a.dp(12),a.dp(12),a.dp(12),a.dp(12));scroll.addView(content,new ScrollView.LayoutParams(-1,-2));
++  scroll=new ScrollView(a);scroll.setFillViewport(true);content=a.column();content.setPadding(a.dp(12),a.dp(12),a.dp(12),a.dp(12));scroll.addView(content,new ScrollView.LayoutParams(-1,-2));
+   searchPanel=new NoteSearchPanel(a,search,q->{search=q;matchIndex=-1;render();},this::nextMatch,index->{selectMatch(index);a.dismissNoteSearchPopup();});
+ 
+   a.root.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
+@@ -36,8 +36,8 @@ final class ChecklistScreen {
+  void refreshStatus(){backStep.setVisibility(undo.isEmpty()?View.GONE:View.VISIBLE);forwardStep.setVisibility(redo.isEmpty()?View.GONE:View.VISIBLE);ChecklistRules.Progress p=spec.list().progress();greenCount.setText("✓ "+p.done());redCount.setText("✕ "+p.skipped());totalCount.setText((p.done()+p.skipped())+" / "+p.total());progressBar.setContentDescription((p.done()+p.skipped())+" / "+p.total());progressBar.invalidate();for(int i=0;i<checks.size();i++){View v=checks.get(i);ChecklistRules.Item item=spec.list().items().get(i);v.setContentDescription(item.text()+" — "+a.tr(item.state()==ChecklistRules.DONE?R.string.checklist_state_done:item.state()==ChecklistRules.SKIPPED?R.string.checklist_state_skipped:R.string.checklist_state_pending));v.invalidate();}}
+  CharSequence highlighted(String text,View row){if(prepared==null)return text;List<Search.Hit> hits=prepared.find(text,()->false);if(hits.isEmpty())return text;SpannableString result=new SpannableString(text);for(Search.Hit hit:hits)if(hit.start()>=0&&hit.end()<=text.length()&&hit.end()>hit.start())result.setSpan(new BackgroundColorSpan(a.dark?0xff61522f:0xffffe2a0),hit.start(),hit.end(),Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);return result;}
+  void toggleSearch(){
+-  if(a.noteSearchMode){if(a.noteSearchPopup!=null&&a.noteSearchPopup.isShowing())a.dismissNoteSearchPopup();else a.showNoteSearchPopup(searchPanel);return;}
+-  a.inner=search;a.enterNoteSearchMode(searchPanel);
++  if(a.noteSearchPopup!=null&&a.noteSearchPopup.isShowing()){a.dismissNoteSearchPopup();return;}
++  a.showNoteSearchPopup(searchPanel);
+  }
+  void nextMatch(int delta){
+   if(matches.isEmpty())return;
+diff --git a/app/src/main/java/ua/notatky/app/InlineAudio.java b/app/src/main/java/ua/notatky/app/InlineAudio.java
+index 954c27d8a4ea5fff4b3553b5dcac52ec51d1cf9c..b7908ef47fb1e6a7f4bb485824dd0f94c9ea9537 100644
+--- a/app/src/main/java/ua/notatky/app/InlineAudio.java
++++ b/app/src/main/java/ua/notatky/app/InlineAudio.java
+@@ -37,7 +37,6 @@ final class InlineAudio {
+   private void clearNoteVelocity(){if(noteVelocity!=null){noteVelocity.recycle();noteVelocity=null;}}
+   private void endTextDrag(){dragCandidate=false;noteDragging=false;scrollPointer=-1;if(getParent()!=null)getParent().requestDisallowInterceptTouchEvent(false);}
+   @Override public boolean dispatchTouchEvent(MotionEvent event){
+-   if(a.editing) a.noteSearchTouch(event);
+    int action=event.getActionMasked();if(action==MotionEvent.ACTION_DOWN){stopNoteFling();clearNoteVelocity();noteVelocity=VelocityTracker.obtain();scrollPointer=event.getPointerId(0);}
+    if(noteVelocity!=null)noteVelocity.addMovement(event);
+    try{return super.dispatchTouchEvent(event);}finally{if(action==MotionEvent.ACTION_UP||action==MotionEvent.ACTION_CANCEL){clearNoteVelocity();endTextDrag();}}
+diff --git a/app/src/main/java/ua/notatky/app/MainActivity.java b/app/src/main/java/ua/notatky/app/MainActivity.java
+index ae3acd7f15932cc4f528df2e8130c60f38373d56..b3b5ce187ed1a8c941923e5a78426fa4d6980112 100644
+--- a/app/src/main/java/ua/notatky/app/MainActivity.java
++++ b/app/src/main/java/ua/notatky/app/MainActivity.java
+@@ -1,7 +1,7 @@
+ package ua.notatky.app;
+ import android.app.*;import android.os.*;import android.content.*;import android.database.Cursor;import android.graphics.*;import android.graphics.drawable.GradientDrawable;import android.net.Uri;import android.text.*;import android.text.style.BackgroundColorSpan;import android.view.*;import android.widget.*;import java.util.*;import java.text.*;import java.io.*;import org.json.*;
+ public class MainActivity extends Activity {
+- int BG=0xff303030,CARD=0xff414141,INK=0xffeeeeee,ACC=0xff61d8cc,MUT=0xffc4c4c4,TOP=0xff212121,SECTION=0xff373737; FrameLayout screen; ListView homeScroll; int scrollY=0,scrollOffset=0; volatile int renderGeneration=0; final java.util.concurrent.ExecutorService listWorker=java.util.concurrent.Executors.newSingleThreadExecutor(); final java.util.concurrent.ExecutorService innerWorker=java.util.concurrent.Executors.newSingleThreadExecutor(); volatile int innerGeneration=0; boolean homeVisible=false,starOnly=false; String folderFilter=null; QuickSections.Kind quickSection=QuickSections.Kind.ALL; EditText titleEditor; View titleDivider; NoteSearchPanel noteSearchPanel; PopupWindow noteSearchPopup; View searchButton; ArrayList<View> noteToolbarOriginal; EditText toolbarSearchInput; boolean noteSearchMode=false; ScrollView readerScroll; LinearLayout searchPanel,searchResults; ScrollView searchResultsScroll; TextView searchCount; View drawerView; Store db; LinearLayout root,bar,list; EditText editor; long active=0,from=0,to=Long.MAX_VALUE; boolean trash=false,byEdit=false,fuzzy=true; String query=""; Set<String> closed=new HashSet<>(); Handler handler=new Handler(); Runnable pending; long coverId; String exportData; boolean jsonExport; int hitIndex; List<Search.Hit> hits=Collections.emptyList(); String inner=""; Locale uk, tutorialDeviceLocale; boolean dark;
++ int BG=0xff303030,CARD=0xff414141,INK=0xffeeeeee,ACC=0xff61d8cc,MUT=0xffc4c4c4,TOP=0xff212121,SECTION=0xff373737; FrameLayout screen; ListView homeScroll; int scrollY=0,scrollOffset=0; volatile int renderGeneration=0; final java.util.concurrent.ExecutorService listWorker=java.util.concurrent.Executors.newSingleThreadExecutor(); final java.util.concurrent.ExecutorService innerWorker=java.util.concurrent.Executors.newSingleThreadExecutor(); volatile int innerGeneration=0; boolean homeVisible=false,starOnly=false; String folderFilter=null; QuickSections.Kind quickSection=QuickSections.Kind.ALL; EditText titleEditor; View titleDivider; NoteSearchPanel noteSearchPanel; PopupWindow noteSearchPopup; View searchButton; ScrollView readerScroll; LinearLayout searchPanel,searchResults; ScrollView searchResultsScroll; TextView searchCount; View drawerView; Store db; LinearLayout root,bar,list; EditText editor; long active=0,from=0,to=Long.MAX_VALUE; boolean trash=false,byEdit=false,fuzzy=true; String query=""; Set<String> closed=new HashSet<>(); Handler handler=new Handler(); Runnable pending; long coverId; String exportData; boolean jsonExport; int hitIndex; List<Search.Hit> hits=Collections.emptyList(); String inner=""; Locale uk, tutorialDeviceLocale; boolean dark;
+  InlineAudio audio; LinearLayout quickHistory; View textUndo,textRedo; boolean historyBusy; QuickHistorySession historySession=new QuickHistorySession(); View savedBanner; Runnable savedHide;
+  String tr(int id){return getString(id);}
+  @Override protected void attachBaseContext(Context base){super.attachBaseContext(Prefs.localized(base));}
+@@ -26,7 +26,7 @@ public class MainActivity extends Activity {
+  float uiSize(float sp){return sp*appearance.ui/100f;} float noteSize(float sp){return sp*appearance.note/100f;} float iconSize(float size){return size*appearance.icon/100f;} void face(TextView v,boolean bold){if(!appearance.effectiveFont().equals("system")||appearance.weight!=0)v.setTypeface(bold?appearanceBold:appearanceNormal);} int readableOn(int color,int background){return (appearance.styled()||appearance.encode().contains(";"))?ThemePalette.accessible(color,background):color;}
+  java.util.function.Consumer<String> fontResult; void selectAppearanceFont(java.util.function.Consumer<String> callback){fontResult=callback;Intent i=new Intent(Intent.ACTION_OPEN_DOCUMENT).setType("*/*").addCategory(Intent.CATEGORY_OPENABLE);try{startActivityForResult(i,93);}catch(Exception e){fontResult=null;toast(tr(R.string.appearance_font_error));}}
+  int appearanceActionFill(){return appearance.color(AppearanceStyle.BUTTON,dark);}
+- int dp(float n){return (int)(n*getResources().getDisplayMetrics().density+.5f);} LinearLayout column(){LinearLayout l=new LinearLayout(this);l.setOrientation(1);return l;} LinearLayout row(){LinearLayout l=new LinearLayout(this);l.setGravity(Gravity.CENTER_VERTICAL);return l;} GradientDrawable bg(int c,int r){return bgFor(appearance,c,r);} GradientDrawable bgFor(AppearanceStyle style,int c,int r){boolean pixel=style!=null&&style.pixel();GradientDrawable d=pixel&&r>=2&&Color.alpha(c)==255?new CyberFrame(c,style.color(AppearanceStyle.ACCENT,dark),style.color(AppearanceStyle.FOLDER,dark),dp(1),false):new GradientDrawable();d.setColor(c);d.setCornerRadius(pixel?0:dp(r));return d;} TextView text(String s,int size,int color){TextView t=new TextView(this);t.setText(s);t.setTextSize(uiSize(size));face(t,false);t.setTextColor(color);t.setPadding(dp(8),dp(7),dp(8),dp(7));return t;} Button button(String s,Runnable r){Button b=new Button(this);b.setText(s);b.setAllCaps(false);if(appearance.ui!=100)b.setTextSize(uiSize(14));face(b,false);b.setTextColor(readableOn(ACC,CARD));b.setBackgroundTintList(null);b.setBackground(new android.graphics.drawable.RippleDrawable(android.content.res.ColorStateList.valueOf(dark?0x33ffffff:0x22000000),bg(CARD,3),null));b.setMinHeight(dp(42));b.setMinimumHeight(dp(42));b.setPadding(dp(10),0,dp(10),0);b.setOnClickListener(v->r.run());return b;} void add(LinearLayout l,View v){l.addView(v,new LinearLayout.LayoutParams(-1,-2));} void flex(LinearLayout l,View v){l.addView(v,new LinearLayout.LayoutParams(0,-2,1));} void base(String title,Runnable back){dismissNoteSearchPopup();noteSearchMode=false;toolbarSearchInput=null;noteToolbarOriginal=null;noteSearchPanel=null;searchButton=null;highlightAction=null;widgetSearchHits=Collections.emptyMap();locatedHits=Collections.emptyList();checklistScreen=null;noteBackdrop=null;quickHistory=null;textUndo=null;textRedo=null;if(audio!=null)audio.detach();if(tour!=null)tour.screenChanged();innerGeneration++;renderGeneration++;homeVisible=false;syncGifCovers();drawerView=null;screen=new FrameLayout(this);root=column();root.setBackgroundColor(BG);screen.addView(root,new FrameLayout.LayoutParams(-1,-1));setContentView(screen);ThemeUi.screen(this,screen);bar=row();if(appearance.pixel())bar.setBackground(bg(TOP,4));else bar.setBackgroundColor(TOP);bar.setElevation(dp(2));bar.addView(icon(back==null?"menu":"back",back==null?tr(R.string.s047):tr(R.string.s018),back==null?this::drawer:back),new LinearLayout.LayoutParams(dp(52),dp(54)));TextView t=text(title,18,readableOn(titleInk,TOP));t.setPadding(dp(4),0,0,0);t.setMaxLines(2);if(title.contains("\n")){t.setTextSize(16);t.setLineSpacing(0,1);};flex(bar,t);root.addView(bar,new LinearLayout.LayoutParams(-1,dp(54)));}
++ int dp(float n){return (int)(n*getResources().getDisplayMetrics().density+.5f);} LinearLayout column(){LinearLayout l=new LinearLayout(this);l.setOrientation(1);return l;} LinearLayout row(){LinearLayout l=new LinearLayout(this);l.setGravity(Gravity.CENTER_VERTICAL);return l;} GradientDrawable bg(int c,int r){return bgFor(appearance,c,r);} GradientDrawable bgFor(AppearanceStyle style,int c,int r){boolean pixel=style!=null&&style.pixel();GradientDrawable d=pixel&&r>=2&&Color.alpha(c)==255?new CyberFrame(c,style.color(AppearanceStyle.ACCENT,dark),style.color(AppearanceStyle.FOLDER,dark),dp(1),false):new GradientDrawable();d.setColor(c);d.setCornerRadius(pixel?0:dp(r));return d;} TextView text(String s,int size,int color){TextView t=new TextView(this);t.setText(s);t.setTextSize(uiSize(size));face(t,false);t.setTextColor(color);t.setPadding(dp(8),dp(7),dp(8),dp(7));return t;} Button button(String s,Runnable r){Button b=new Button(this);b.setText(s);b.setAllCaps(false);if(appearance.ui!=100)b.setTextSize(uiSize(14));face(b,false);b.setTextColor(readableOn(ACC,CARD));b.setBackgroundTintList(null);b.setBackground(new android.graphics.drawable.RippleDrawable(android.content.res.ColorStateList.valueOf(dark?0x33ffffff:0x22000000),bg(CARD,3),null));b.setMinHeight(dp(42));b.setMinimumHeight(dp(42));b.setPadding(dp(10),0,dp(10),0);b.setOnClickListener(v->r.run());return b;} void add(LinearLayout l,View v){l.addView(v,new LinearLayout.LayoutParams(-1,-2));} void flex(LinearLayout l,View v){l.addView(v,new LinearLayout.LayoutParams(0,-2,1));} void base(String title,Runnable back){dismissNoteSearchPopup();noteSearchPanel=null;searchButton=null;highlightAction=null;widgetSearchHits=Collections.emptyMap();locatedHits=Collections.emptyList();checklistScreen=null;noteBackdrop=null;quickHistory=null;textUndo=null;textRedo=null;if(audio!=null)audio.detach();if(tour!=null)tour.screenChanged();innerGeneration++;renderGeneration++;homeVisible=false;syncGifCovers();drawerView=null;screen=new FrameLayout(this);root=column();root.setBackgroundColor(BG);screen.addView(root,new FrameLayout.LayoutParams(-1,-1));setContentView(screen);ThemeUi.screen(this,screen);bar=row();if(appearance.pixel())bar.setBackground(bg(TOP,4));else bar.setBackgroundColor(TOP);bar.setElevation(dp(2));bar.addView(icon(back==null?"menu":"back",back==null?tr(R.string.s047):tr(R.string.s018),back==null?this::drawer:back),new LinearLayout.LayoutParams(dp(52),dp(54)));TextView t=text(title,18,readableOn(titleInk,TOP));t.setPadding(dp(4),0,0,0);t.setMaxLines(2);if(title.contains("\n")){t.setTextSize(16);t.setLineSpacing(0,1);};flex(bar,t);root.addView(bar,new LinearLayout.LayoutParams(-1,dp(54)));}
+  View icon(String kind,String label,Runnable action){View v=new View(this){Paint p=new Paint(3);final PixelGlyph pixels=new PixelGlyph();protected void onDraw(Canvas output){super.onDraw(output);float glyph=Math.min(dp(iconSize(24)),Math.min(getWidth(),getHeight())*.94f);boolean retro=appearance.pixel();if(retro){Canvas pc=pixels.begin();int primary=kind.equals("fab")?ThemePalette.accessible(Color.WHITE,appearanceActionFill()):kind.equals("folder")?folderInk:iconInk;boolean drawn=PixelGlyph.draw(pc,kind,primary,ThemePalette.generate(primary,dark,true)[AppearanceStyle.FOLDER]);if(drawn){pixels.end(output,getWidth(),getHeight(),glyph);return;}pc.restore();}Canvas canvas=retro?pixels.begin():output;canvas.save();if(!retro){canvas.translate((getWidth()-glyph)/2f,(getHeight()-glyph)/2f);canvas.scale(glyph/24f,glyph/24f);}p.setAntiAlias(!retro);p.setColor(iconInk);p.setStrokeWidth(1.8f);p.setStrokeCap(Paint.Cap.ROUND);p.setStrokeJoin(Paint.Join.ROUND);p.setStyle(Paint.Style.STROKE);switch(kind){case "left":case "right":case "up":case "down":p.setStrokeWidth(2.5f);if(kind.equals("left")||kind.equals("right")){float outer=kind.equals("left")?15:9,inner=24-outer;canvas.drawLine(outer,5,inner,12,p);canvas.drawLine(inner,12,outer,19,p);}else{float outer=kind.equals("up")?15:9,inner=24-outer;canvas.drawLine(5,outer,12,inner,p);canvas.drawLine(12,inner,19,outer,p);}break;case "menu":for(int y:new int[]{6,12,18})canvas.drawLine(4,y,20,y,p);break;case "back":canvas.drawLine(5,12,20,12,p);canvas.drawLine(5,12,12,5,p);canvas.drawLine(5,12,12,19,p);break;case "calendar":canvas.drawRoundRect(3,5,21,21,2,2,p);canvas.drawLine(3,10,21,10,p);canvas.drawLine(8,3,8,7,p);canvas.drawLine(16,3,16,7,p);canvas.drawCircle(8,14,0.6f,p);canvas.drawCircle(12,14,0.6f,p);canvas.drawCircle(16,14,0.6f,p);break;case "search":canvas.drawCircle(10,10,6,p);canvas.drawLine(14.5f,14.5f,20,20,p);break;case "more":p.setStyle(Paint.Style.FILL);for(int y:new int[]{5,12,19})canvas.drawCircle(12,y,1.7f,p);break;case "close":canvas.drawLine(6,6,18,18,p);canvas.drawLine(18,6,6,18,p);break;case "trash":canvas.drawLine(4,6,20,6,p);canvas.drawLine(9,3,15,3,p);canvas.drawLine(9,3,8,6,p);canvas.drawLine(15,3,16,6,p);Path bin=new Path();bin.moveTo(6,6);bin.lineTo(7,20);bin.quadTo(7,21,9,21);bin.lineTo(15,21);bin.quadTo(17,21,17,20);bin.lineTo(18,6);canvas.drawPath(bin,p);canvas.drawLine(10,10,10,17,p);canvas.drawLine(14,10,14,17,p);break;case "check":canvas.drawLine(4,12,9,17,p);canvas.drawLine(9,17,20,6,p);break;case "minus":canvas.drawLine(5,12,19,12,p);break;case "plus":case "fab":if(kind.equals("fab"))p.setColor(!appearance.styled()?Color.WHITE:ThemePalette.accessible(Color.WHITE,appearanceActionFill()));canvas.drawLine(5,12,19,12,p);canvas.drawLine(12,5,12,19,p);break;case "customize":{for(int yy:new int[]{6,12,18})canvas.drawLine(4,yy,20,yy,p);p.setStyle(Paint.Style.FILL);canvas.drawCircle(9,6,2,p);canvas.drawCircle(15,12,2,p);canvas.drawCircle(10,18,2,p);p.setStyle(Paint.Style.STROKE);break;}case "image":canvas.drawRoundRect(3,3,21,21,2,2,p);canvas.drawCircle(8,8,2,p);canvas.drawLine(4,18,10,12,p);canvas.drawLine(10,12,14,16,p);canvas.drawLine(14,16,18,10,p);canvas.drawLine(18,10,21,13,p);break;case "edit":{Path pencil=new Path();pencil.moveTo(3,21);pencil.lineTo(4.5f,15.2f);pencil.lineTo(16.6f,3.1f);pencil.quadTo(18,1.7f,19.4f,3.1f);pencil.lineTo(20.9f,4.6f);pencil.quadTo(22.3f,6,20.9f,7.4f);pencil.lineTo(8.8f,19.5f);pencil.close();canvas.drawPath(pencil,p);canvas.drawLine(14.7f,5,19,9.3f,p);canvas.drawLine(4.5f,15.2f,8.8f,19.5f,p);break;}case "folder":if(retro){PixelGlyph.folder(canvas,folderInk);break;}canvas.drawRoundRect(3,7,21,19,1,1,p);canvas.drawLine(3,7,3,4,p);canvas.drawLine(3,4,10,4,p);canvas.drawLine(10,4,13,7,p);break;case "undo":case "redo":if(kind.equals("redo")){canvas.translate(24,0);canvas.scale(-1,1);}canvas.drawLine(4,10,10,4,p);canvas.drawLine(4,10,10,15,p);Path curve=new Path();curve.moveTo(4,10);curve.cubicTo(15,7,20,12,20,18);canvas.drawPath(curve,p);break;case "star":Path star=new Path();for(int i=0;i<10;i++){double a=-Math.PI/2+i*Math.PI/5;float rr=i%2==0?10:4.5f;float x=12+(float)Math.cos(a)*rr,y=12+(float)Math.sin(a)*rr;if(i==0)star.moveTo(x,y);else star.lineTo(x,y);}star.close();canvas.drawPath(star,p);break;case "alarm":canvas.drawCircle(12,13,8,p);canvas.drawLine(12,8,12,13,p);canvas.drawLine(12,13,16,15,p);canvas.drawLine(3,5,7,2,p);canvas.drawLine(17,2,21,5,p);break;case "audio":canvas.drawLine(9,5,9,17,p);canvas.drawLine(9,5,20,3,p);canvas.drawLine(20,3,20,15,p);canvas.drawOval(3,14,9,20,p);canvas.drawOval(14,12,20,18,p);break;case "info":canvas.drawCircle(12,12,9,p);canvas.drawLine(12,11,12,17,p);canvas.drawPoint(12,7,p);break;}if(retro){p.setStyle(Paint.Style.FILL);p.setAlpha(150);if(kind.equals("calendar")){canvas.drawRect(7,17,9,18,p);canvas.drawRect(15,17,17,18,p);}else if(kind.equals("search")){canvas.drawRect(7,6,9,8,p);}p.setAlpha(255);}canvas.restore();if(retro)pixels.end(output,getWidth(),getHeight(),glyph);}};v.setContentDescription(label);v.setFocusable(true);v.setOnClickListener(x->action.run());android.util.TypedValue tv=new android.util.TypedValue();getTheme().resolveAttribute(android.R.attr.selectableItemBackgroundBorderless,tv,true);if(tv.resourceId!=0)v.setBackgroundResource(tv.resourceId);return v;}
+  void toggleFlag(long id,String key){flush();try(Cursor c=db.one("notes",id)){if(!c.moveToFirst())return;db.update("notes",id,val(key,Store.n(c,key)==0?1:0));}if(tour!=null)tour.flag(id,key);if(homeVisible){rememberScroll();render();}else if(active==id){for(int j=0;j<root.getChildCount();j++){View child=root.getChildAt(j);if(child instanceof LinearLayout l){for(int k=0;k<l.getChildCount();k++)if(l.getChildAt(k) instanceof FlagView f&&f.key.equals(key)){f.selected=!f.selected;f.setContentDescription(tr(f.key.equals("starred")?(f.selected?R.string.unstar_note:R.string.star_note):(f.selected?R.string.unpin_note:R.string.pin_note)));f.invalidate();}}}}}
+  View flagIcon(boolean star,boolean selected,String label,Runnable action){FlagView v=new FlagView(star,selected);v.setContentDescription(label);v.setFocusable(true);v.setOnClickListener(x->action.run());return v;}
+@@ -174,7 +174,7 @@ public class MainActivity extends Activity {
+  void openEditor(long id,boolean edit){flush();final int resumeCursor=edit&&!editing&&active==id?visibleReaderOffset():0;if(active!=id){editorSaved=false;editorInitial=EditorSaveState.capture(this,id);}String body,noteTitle,folder;long created,edited;boolean pin,starred;try(Cursor c=db.one("notes",id)){if(!c.moveToFirst()||Store.n(c,"deleted")!=0){home();return;}body=Store.s(c,"body");noteTitle=Store.s(c,"title");folder=Store.s(c,"folder");created=Store.n(c,"created");edited=Store.n(c,"edited");pin=Store.n(c,"pinned")!=0;starred=Store.n(c,"starred")!=0;}String initialSearch=createdDraft==id?"":active==id?inner:query;active=id;editing=edit;useStyle(globalAppearance.forItem(CardLayouts.note(id)));ThemeUi.bars(this);inner=initialSearch;undo.clear();redo.clear();prevText=body;if(createdDraft!=id)createdDraft=0;PhotoRules.Hit standaloneList=ChecklistRules.standalone(body);if(standaloneList!=null){checklistScreen=new ChecklistScreen(this,id,standaloneList,body,noteTitle,folder,pin,starred,created,edited);return;}base(edit?"":day(created)+"\n"+cap(fmt(created,"EEEE"))+", "+fmt(created,"HH:mm"),this::finishEditor);if(edit){bar.removeViewAt(0);bar.addView(icon("check",tr(R.string.s067),this::finishEditor),0,new LinearLayout.LayoutParams(dp(52),dp(54)));tool("undo",tr(R.string.undo),()->history(false));textUndo=bar.getChildAt(bar.getChildCount()-1);tool("redo",tr(R.string.redo),()->history(true));textRedo=bar.getChildAt(bar.getChildCount()-1);refreshTextHistory();}else{tool("edit",tr(R.string.s069),()->openEditor(id,true));}tool("customize",tr(R.string.individual_note),()->IndividualAppearanceEditor.open(this,id,null));tool("search",tr(R.string.s028),()->toggleNoteSearch());more(()->editorOptions(bar.getChildAt(bar.getChildCount()-1),id));
+    buildNoteSearchPanel();
+  titleEditor=new EditText(this);titleEditor.setSingleLine(true);titleEditor.setTextSize(noteSize(17));titleEditor.setTypeface(null,Typeface.BOLD);face(titleEditor,true);titleEditor.setTextColor(readableOn(titleInk,BG));titleEditor.setHintTextColor(MUT);titleEditor.setHint(tr(R.string.title_hint));titleEditor.setBackgroundColor(Color.TRANSPARENT);titleEditor.setPadding(dp(16),dp(12),dp(16),dp(3));titleDivider=null;titleEditor.setText(noteTitle);if(edit||!noteTitle.isEmpty()){add(root,titleEditor);titleDivider=new View(this);titleDivider.setBackgroundColor(SECTION);LinearLayout.LayoutParams dividerParams=new LinearLayout.LayoutParams(-1,dp(1));dividerParams.setMargins(dp(16),dp(3),dp(16),dp(5));root.addView(titleDivider,dividerParams);}titleEditor.setFocusable(edit);titleEditor.setFocusableInTouchMode(edit);if(!edit)titleEditor.setOnClickListener(v->openEditor(id,true));
+- editor=audio.newField();editor.setTextColor(readableOn(INK,BG));editor.setHintTextColor(MUT);editor.setHint(tr(R.string.note_hint));editor.setTextSize(noteSize(17));editor.setGravity(Gravity.TOP|Gravity.LEFT);editor.setBackgroundColor(Color.TRANSPARENT);editor.setPadding(dp(16),dp(edit?4:12),dp(16),dp(12));editor.setInputType(android.text.InputType.TYPE_CLASS_TEXT|android.text.InputType.TYPE_TEXT_FLAG_MULTI_LINE|android.text.InputType.TYPE_TEXT_FLAG_CAP_SENTENCES);face(editor,false);if(appearance.pixel()&&appearance.font.equals("system"))editor.setTypeface(AppearanceFonts.type(this,appearance.noteFont(),appearance.weight==1?Typeface.BOLD:Typeface.NORMAL));editor.setText(body);readerScroll=null;if(!edit){editor.setShowSoftInputOnFocus(false);editor.setCursorVisible(false);editor.setKeyListener(null);editor.setTextIsSelectable(true);editor.setVerticalScrollBarEnabled(false);readerScroll=new NoteSearchScrollView(this);readerScroll.setFillViewport(true);readerScroll.addView(editor,new ScrollView.LayoutParams(-1,-2));root.addView(readerScroll,new LinearLayout.LayoutParams(-1,0,1));}else{root.addView(editor,new LinearLayout.LayoutParams(-1,0,1));editor.setCursorVisible(true);editor.setVerticalScrollBarEnabled(true);}
++ editor=audio.newField();editor.setTextColor(readableOn(INK,BG));editor.setHintTextColor(MUT);editor.setHint(tr(R.string.note_hint));editor.setTextSize(noteSize(17));editor.setGravity(Gravity.TOP|Gravity.LEFT);editor.setBackgroundColor(Color.TRANSPARENT);editor.setPadding(dp(16),dp(edit?4:12),dp(16),dp(12));editor.setInputType(android.text.InputType.TYPE_CLASS_TEXT|android.text.InputType.TYPE_TEXT_FLAG_MULTI_LINE|android.text.InputType.TYPE_TEXT_FLAG_CAP_SENTENCES);face(editor,false);if(appearance.pixel()&&appearance.font.equals("system"))editor.setTypeface(AppearanceFonts.type(this,appearance.noteFont(),appearance.weight==1?Typeface.BOLD:Typeface.NORMAL));editor.setText(body);readerScroll=null;if(!edit){editor.setShowSoftInputOnFocus(false);editor.setCursorVisible(false);editor.setKeyListener(null);editor.setTextIsSelectable(true);editor.setVerticalScrollBarEnabled(false);readerScroll=new ScrollView(this);readerScroll.setFillViewport(true);readerScroll.addView(editor,new ScrollView.LayoutParams(-1,-2));root.addView(readerScroll,new LinearLayout.LayoutParams(-1,0,1));}else{root.addView(editor,new LinearLayout.LayoutParams(-1,0,1));editor.setCursorVisible(true);editor.setVerticalScrollBarEnabled(true);}
+  installNoteBackground(id);
+  LinearLayout bottom=row();if(appearance.pixel())bottom.setBackground(bg(bottomColor,4));else bottom.setBackgroundColor(bottomColor);View sep=new View(this);sep.setBackgroundColor(SECTION);root.addView(sep,new LinearLayout.LayoutParams(-1,dp(1)));TextView folderText=text(folder.isEmpty()?tr(R.string.no_folder):folder,14,readableOn(folderInk,bottomColor));folderText.setOnClickListener(v->assignFolder(id));flex(bottom,folderText);View star=flagIcon(true,starred,tr(starred?R.string.unstar_note:R.string.star_note),()->toggleFlag(id,"starred"));bottom.addView(star,new LinearLayout.LayoutParams(dp(46),dp(48)));bottom.addView(flagIcon(false,pin,tr(pin?R.string.unpin_note:R.string.pin_note),()->toggleFlag(id,"pinned")),new LinearLayout.LayoutParams(dp(46),dp(48)));bottom.addView(icon("alarm",tr(R.string.s011),()->{flush();String t=titleEditor.getText().toString();if(t.isEmpty())t=AudioRules.plain(editor.getText().toString(),tr(R.string.audio_title)).split("\n",2)[0];reminderEdit(0,id,t,System.currentTimeMillis()+3600000,0);}),new LinearLayout.LayoutParams(dp(42),dp(48)));bottom.addView(icon("info",tr(R.string.details),()->new ThemeUi.Builder(this).setTitle(tr(R.string.details)).setMessage(day(created)+" "+fmt(created,"HH:mm")+tr(R.string.s029)+fmt(edited,"dd.MM.yyyy HH:mm")).setPositiveButton(tr(R.string.s058),null).show()),new LinearLayout.LayoutParams(dp(42),dp(48)));bottom.addView(icon("audio",tr(R.string.audio_title),()->audio.menu()),new LinearLayout.LayoutParams(dp(40),dp(48)));bottom.addView(icon("image",tr(R.string.photo_add),()->audio.photo.menu()),new LinearLayout.LayoutParams(dp(40),dp(48)));bottom.addView(ChecklistWidget.launchButton(this,()->audio.photo.checklist.createEmbedded()),new LinearLayout.LayoutParams(dp(40),dp(48)));add(root,bottom);
+  if(edit){TextWatcher watcher=new TextWatcher(){public void beforeTextChanged(CharSequence s,int st,int c,int a){}public void onTextChanged(CharSequence s,int st,int before,int count){}public void afterTextChanged(Editable e){String b=editor.getText().toString();if(!applyingHistory&&!b.equals(prevText)){if(prevText.length()<100000){undo.push(prevText);while(undo.size()>30)undo.removeLast();}redo.clear();}prevText=b;refreshTextHistory();if(pending!=null)handler.removeCallbacks(pending);String t=titleEditor.getText().toString();pending=()->saveBoth(id,b,t);handler.postDelayed(pending,250);if(!inner.isEmpty()){innerGeneration++;clearSearchSpans(editor);clearSearchSpans(titleEditor);hits=Collections.emptyList();locatedHits=Collections.emptyList();widgetSearchHits=Collections.emptyMap();if(searchRefresh!=null)handler.removeCallbacks(searchRefresh);final EditText current=editor;searchRefresh=()->{if(editor==current&&current.isAttachedToWindow()&&!inner.isEmpty())highlight(false);};handler.postDelayed(searchRefresh,350);}}};editor.addTextChangedListener(watcher);titleEditor.addTextChangedListener(watcher);editor.requestFocus();editor.setSelection(createdDraft!=0?editor.length():Math.min(resumeCursor,editor.length()));if(resumeCursor>0){final EditText resumedEditor=editor;editor.post(()->{if(editor==resumedEditor&&resumedEditor.isAttachedToWindow()&&resumedEditor.getSelectionEnd()==resumeCursor)resumedEditor.bringPointIntoView(resumeCursor);});}if(createdDraft!=0)editor.post(()->((android.view.inputmethod.InputMethodManager)getSystemService(INPUT_METHOD_SERVICE)).showSoftInput(editor,android.view.inputmethod.InputMethodManager.SHOW_IMPLICIT));}else{root.setFocusableInTouchMode(true);root.requestFocus();}
+@@ -237,55 +237,19 @@ public class MainActivity extends Activity {
+   popup.setInputMethodMode(PopupWindow.INPUT_METHOD_NEEDED);popup.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
+   if(Build.VERSION.SDK_INT>=29)popup.setTouchModal(false);
+   noteSearchPopup=popup;
+-  popup.setOnDismissListener(()->{if(noteSearchPopup==popup)noteSearchPopup=null;android.os.IBinder token=noteSearchMode&&toolbarSearchInput!=null?toolbarSearchInput.getWindowToken():panel.input.getWindowToken();if(panel.getParent() instanceof ViewGroup)((ViewGroup)panel.getParent()).removeView(panel);if(token!=null)((android.view.inputmethod.InputMethodManager)getSystemService(INPUT_METHOD_SERVICE)).hideSoftInputFromWindow(token,0);});
++  popup.setOnDismissListener(()->{if(noteSearchPopup==popup)noteSearchPopup=null;android.os.IBinder token=panel.input.getWindowToken();if(panel.getParent() instanceof ViewGroup)((ViewGroup)panel.getParent()).removeView(panel);if(token!=null)((android.view.inputmethod.InputMethodManager)getSystemService(INPUT_METHOD_SERVICE)).hideSoftInputFromWindow(token,0);});
+   int[] anchor=new int[2],origin=new int[2];searchButton.getLocationOnScreen(anchor);screen.getLocationOnScreen(origin);
+   int left=origin[0]+dp(12),xoff=left-anchor[0];
+   popup.showAsDropDown(searchButton,xoff,dp(2),Gravity.NO_GRAVITY);
+-  EditText activeSearchInput=noteSearchMode&&toolbarSearchInput!=null?toolbarSearchInput:panel.input;
+-  activeSearchInput.requestFocus();activeSearchInput.setSelection(activeSearchInput.length());
+-  activeSearchInput.post(()->{if(popup.isShowing())((android.view.inputmethod.InputMethodManager)getSystemService(INPUT_METHOD_SERVICE)).showSoftInput(activeSearchInput,android.view.inputmethod.InputMethodManager.SHOW_IMPLICIT);});
++  panel.input.requestFocus();panel.input.setSelection(panel.input.length());
++  panel.input.post(()->{if(popup.isShowing())((android.view.inputmethod.InputMethodManager)getSystemService(INPUT_METHOD_SERVICE)).showSoftInput(panel.input,android.view.inputmethod.InputMethodManager.SHOW_IMPLICIT);});
+  }
+  void dismissNoteSearchPopup(){if(noteSearchPopup!=null&&noteSearchPopup.isShowing())noteSearchPopup.dismiss();}
+  void toggleNoteSearch(){
+   if(noteSearchPanel==null)return;
+-  if(!noteSearchMode){renderNoteSearchResults();enterNoteSearchMode(noteSearchPanel);return;}
+   if(noteSearchPopup!=null&&noteSearchPopup.isShowing()){dismissNoteSearchPopup();return;}
+   renderNoteSearchResults();showNoteSearchPopup(noteSearchPanel);
+  }
+- void enterNoteSearchMode(NoteSearchPanel panel){
+-  if(panel==null||noteSearchMode||bar==null)return;
+-  noteToolbarOriginal=new ArrayList<>();for(int i=0;i<bar.getChildCount();i++)noteToolbarOriginal.add(bar.getChildAt(i));
+-  bar.removeAllViews();noteSearchMode=true;
+-  searchButton=icon("search",tr(R.string.s028),()->{if(noteSearchPopup!=null&&noteSearchPopup.isShowing())dismissNoteSearchPopup();else showNoteSearchPopup(panel);});
+-  bar.addView(searchButton,new LinearLayout.LayoutParams(dp(52),dp(54)));
+-  FrameLayout field=new FrameLayout(this);EditText input=new EditText(this);toolbarSearchInput=input;
+-  input.setSingleLine(true);input.setTextSize(uiSize(17));input.setTextColor(INK);input.setHintTextColor(MUT);input.setHint(tr(R.string.s028));input.setBackgroundColor(Color.TRANSPARENT);input.setPadding(dp(4),0,dp(8),dp(3));input.setGravity(Gravity.CENTER_VERTICAL);input.setText(inner);
+-  FrameLayout.LayoutParams ip=new FrameLayout.LayoutParams(-1,-1);ip.bottomMargin=dp(2);field.addView(input,ip);
+-  View underline=new View(this);underline.setBackgroundColor(ACC);FrameLayout.LayoutParams up=new FrameLayout.LayoutParams(-1,dp(1),Gravity.BOTTOM);up.leftMargin=dp(4);up.rightMargin=dp(12);field.addView(underline,up);
+-  bar.addView(field,new LinearLayout.LayoutParams(0,-1,1));
+-  input.addTextChangedListener(new TextWatcher(){public void beforeTextChanged(CharSequence q,int st,int c,int a){}public void onTextChanged(CharSequence q,int st,int before,int count){}public void afterTextChanged(Editable e){if(panel.input!=null&&!panel.input.getText().toString().contentEquals(e))panel.input.setText(e);}});
+-  panel.showToolbarResultsOnly();
+-  input.requestFocus();input.setSelection(input.length());
+-  input.post(()->{if(noteSearchMode&&toolbarSearchInput==input&&searchButton!=null)showNoteSearchPopup(panel);});
+- }
+- float searchTouchX,searchTouchY;
+- boolean searchTouchActive;
+- void noteSearchTouch(MotionEvent event){
+-  if(!noteSearchMode){searchTouchActive=false;return;}
+-  int action=event.getActionMasked();
+-  if(action==MotionEvent.ACTION_DOWN){searchTouchX=event.getX();searchTouchY=event.getY();searchTouchActive=true;return;}
+-  if(action==MotionEvent.ACTION_CANCEL||action==MotionEvent.ACTION_UP||action==MotionEvent.ACTION_POINTER_DOWN){searchTouchActive=false;return;}
+-  if(action==MotionEvent.ACTION_MOVE&&searchTouchActive){
+-   float dx=Math.abs(event.getX()-searchTouchX),dy=Math.abs(event.getY()-searchTouchY);
+-   if(dy>ViewConfiguration.get(this).getScaledTouchSlop()&&dy>dx){searchTouchActive=false;exitNoteSearchMode();}
+-  }
+- }
+- void exitNoteSearchMode(){
+-  if(!noteSearchMode)return;dismissNoteSearchPopup();noteSearchMode=false;toolbarSearchInput=null;
+-  if(bar!=null&&noteToolbarOriginal!=null){bar.removeAllViews();for(View v:noteToolbarOriginal)bar.addView(v);}
+-  noteToolbarOriginal=null;searchButton=null;
+-  if(noteSearchPanel!=null)noteSearchPanel.showFullSearchControls();
+- }
+  void renderNoteSearchResults(){if(noteSearchPanel!=null)noteSearchPanel.update(locatedHits,hitIndex,!inner.trim().isEmpty());}
+  void jump(int delta,TextView count){
+   if(locatedHits.isEmpty())return;
+@@ -303,7 +267,7 @@ public class MainActivity extends Activity {
+ 
+  void save(long id,String b){ContentValues v=val("body",b);v.put("edited",System.currentTimeMillis());db.update("notes",id,v);pending=null;}void flush(){if(pending!=null){handler.removeCallbacks(pending);pending.run();pending=null;}}@Override protected void onResume(){super.onResume();if(!Prefs.languageLocale(this).equals(uk)||!Prefs.deviceLocale(this).equals(tutorialDeviceLocale)){flush();recreate();return;}resumed=true;syncGifCovers();refreshTrashInBackground();handler.removeCallbacks(trashTicker);handler.postDelayed(trashTicker,60000);if(tour!=null&&hasWindowFocus())tour.focus(true);}
+  @Override public void onWindowFocusChanged(boolean focus){super.onWindowFocusChanged(focus);if(tour!=null)tour.focus(focus);if(focus)refreshQuickHistory();}
+- @Override protected void onPause(){if(audio!=null)audio.pause();if(tour!=null)tour.focus(false);resumed=false;handler.removeCallbacks(trashTicker);syncGifCovers();flush();super.onPause();}@Override public void onBackPressed(){if(noteSearchMode){exitNoteSearchMode();return;}if(audio!=null&&audio.cancelMove())return;if(tour!=null&&tour.active()){tour.finish();return;}if(drawerView!=null){closeDrawer();return;}if(!settingsPage.isEmpty()){if(settingsPage.equals("main"))leaveSettings();else showSettingsPage("main");return;}if(noteSearchPopup!=null&&noteSearchPopup.isShowing()){dismissNoteSearchPopup();return;}if(active!=0)finishEditor();else if(homeVisible&&!query.isEmpty()){query="";home();}else if(!homeVisible||trash||quickSection!=QuickSections.Kind.ALL||folderFilter!=null)setSection(false,false,null);else super.onBackPressed();}
++ @Override protected void onPause(){if(audio!=null)audio.pause();if(tour!=null)tour.focus(false);resumed=false;handler.removeCallbacks(trashTicker);syncGifCovers();flush();super.onPause();}@Override public void onBackPressed(){if(audio!=null&&audio.cancelMove())return;if(tour!=null&&tour.active()){tour.finish();return;}if(drawerView!=null){closeDrawer();return;}if(!settingsPage.isEmpty()){if(settingsPage.equals("main"))leaveSettings();else showSettingsPage("main");return;}if(noteSearchPopup!=null&&noteSearchPopup.isShowing()){dismissNoteSearchPopup();return;}if(active!=0)finishEditor();else if(homeVisible&&!query.isEmpty()){query="";home();}else if(!homeVisible||trash||quickSection!=QuickSections.Kind.ALL||folderFilter!=null)setSection(false,false,null);else super.onBackPressed();}
+  void moveToTrash(long id){confirm(tr(R.string.s046),()->{flush();rememberScroll();db.update("notes",id,val("deleted",1));trashChanged();if(active==id)home();else if(homeVisible)render();toast(tr(R.string.trash_moved));});}
+  void trashChanged(){TrashReceiver.schedule(this,db);ReminderReceiver.all(this);}
+  final Runnable trashTicker=new Runnable(){public void run(){if(!resumed||isDestroyed())return;if(homeVisible&&trash&&drawerView==null)refreshTrashInBackground();handler.postDelayed(this,60000);}};
+diff --git a/app/src/main/java/ua/notatky/app/NoteSearchPanel.java b/app/src/main/java/ua/notatky/app/NoteSearchPanel.java
+index 9a54999ef5fbd84f05a883f7bbb2603e557b2c4d..ff879e38cf9a35e418083270993cf8ebbf0ce71b 100644
+--- a/app/src/main/java/ua/notatky/app/NoteSearchPanel.java
++++ b/app/src/main/java/ua/notatky/app/NoteSearchPanel.java
+@@ -20,22 +20,21 @@ final class NoteSearchPanel extends LinearLayout {
+     NoteSearchPanel(MainActivity a, String query, Consumer<String> changed, IntConsumer navigate, IntConsumer select) {
+         super(a); this.a=a;
+         setOrientation(VERTICAL);setPadding(0,0,0,0);setBackgroundColor(android.graphics.Color.TRANSPARENT);
+-        controls=a.row();controls.setGravity(Gravity.CENTER_VERTICAL);controls.setPadding(a.dp(12),a.dp(4),a.dp(12),a.dp(4));controls.setMinimumHeight(a.dp(48));
++        controls=a.row();controls.setGravity(Gravity.CENTER_VERTICAL);controls.setPadding(a.dp(12),a.dp(6),a.dp(12),a.dp(6));controls.setMinimumHeight(a.dp(56));
+         input=new EditText(a);input.setSingleLine(true);input.setTextSize(a.noteSize(16));
+         input.setTextColor(a.INK);input.setHintTextColor(a.MUT);input.setHint(a.tr(R.string.s028));
+-        input.setBackgroundColor(android.graphics.Color.TRANSPARENT);
+-        input.setPadding(a.dp(6),a.dp(4),a.dp(6),a.dp(4));input.setText(query);a.flex(controls,input);
+-        controls.addView(a.icon("close",a.tr(R.string.cover_clear),()->{input.setText("");input.requestFocus();}),
+-                new LayoutParams(a.dp(40),a.dp(44)));
+-        count=a.text("0",13,a.ACC);count.setGravity(Gravity.CENTER);count.setPadding(0,0,0,0);
+-        controls.addView(count,new LayoutParams(a.dp(56),-2));
+-        TextView prev=a.text("↑",20,android.graphics.Color.WHITE), next=a.text("↓",20,android.graphics.Color.WHITE);
+-        prev.setGravity(Gravity.CENTER);next.setGravity(Gravity.CENTER);prev.setPadding(0,0,0,0);next.setPadding(0,0,0,0);prev.setIncludeFontPadding(false);next.setIncludeFontPadding(false);prev.setMinHeight(a.dp(44));next.setMinHeight(a.dp(44));count.setIncludeFontPadding(false);
+-        prev.setContentDescription(a.tr(R.string.note_search_previous));
+-        next.setContentDescription(a.tr(R.string.note_search_next));
+-        prev.setOnClickListener(v->navigate.accept(-1));next.setOnClickListener(v->navigate.accept(1));
++        input.setBackgroundColor(android.graphics.Color.TRANSPARENT);input.setGravity(Gravity.CENTER_VERTICAL);
++        input.setIncludeFontPadding(false);input.setPadding(a.dp(6),0,a.dp(6),0);input.setText(query);
++        controls.addView(input,new LayoutParams(0,a.dp(44),1f));
++        View clear=a.icon("close",a.tr(R.string.cover_clear),()->{input.setText("");input.requestFocus();});
++        controls.addView(clear,new LayoutParams(a.dp(40),a.dp(44)));
++        count=a.text("0",13,a.ACC);count.setGravity(Gravity.CENTER);count.setIncludeFontPadding(false);count.setPadding(0,0,0,0);
++        controls.addView(count,new LayoutParams(a.dp(56),a.dp(44)));
++        View prev=a.icon("up",a.tr(R.string.note_search_previous),()->navigate.accept(-1));
++        View next=a.icon("down",a.tr(R.string.note_search_next),()->navigate.accept(1));
+         controls.addView(prev,new LayoutParams(a.dp(40),a.dp(44)));
+-        controls.addView(next,new LayoutParams(a.dp(40),a.dp(44)));addView(controls,new LayoutParams(-1,-2));
++        controls.addView(next,new LayoutParams(a.dp(40),a.dp(44)));
++        addView(controls,new LayoutParams(-1,-2));
+         View divider=new View(a);divider.setBackgroundColor(a.SECTION);addView(divider,new LayoutParams(-1,a.dp(1)));
+         empty=a.text(a.tr(R.string.note_search_empty),14,a.MUT);empty.setPadding(a.dp(16),a.dp(12),a.dp(16),a.dp(12));addView(empty,new LayoutParams(-1,-2));
+         list=new ListView(a);list.setDivider(new android.graphics.drawable.ColorDrawable(android.graphics.Color.TRANSPARENT));list.setDividerHeight(a.dp(8));list.setPadding(a.dp(10),a.dp(8),a.dp(10),a.dp(8));list.setClipToPadding(false);list.setAdapter(adapter);
+diff --git a/app/src/main/java/ua/notatky/app/NoteSearchScrollView.java b/app/src/main/java/ua/notatky/app/NoteSearchScrollView.java
+deleted file mode 100644
+index 4359b1cd0227584ebbdac7c539c8cf84aebba343..0000000000000000000000000000000000000000
+--- a/app/src/main/java/ua/notatky/app/NoteSearchScrollView.java
++++ /dev/null
+@@ -1,17 +0,0 @@
+-package ua.notatky.app;
+-
+-import android.view.MotionEvent;
+-import android.widget.ScrollView;
+-
+-/** Observes user drags without treating search navigation or layout changes as gestures. */
+-final class NoteSearchScrollView extends ScrollView {
+-    private final MainActivity activity;
+-    NoteSearchScrollView(MainActivity activity) {
+-        super(activity);
+-        this.activity=activity;
+-    }
+-    @Override public boolean dispatchTouchEvent(MotionEvent event) {
+-        activity.noteSearchTouch(event);
+-        return super.dispatchTouchEvent(event);
+-    }
+-}
