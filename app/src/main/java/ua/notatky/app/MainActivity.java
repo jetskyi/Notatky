@@ -256,7 +256,7 @@ public class MainActivity extends Activity {
   if(panel==null||noteSearchMode||bar==null)return;
   noteToolbarOriginal=new ArrayList<>();for(int i=0;i<bar.getChildCount();i++)noteToolbarOriginal.add(bar.getChildAt(i));
   bar.removeAllViews();noteSearchMode=true;
-  searchButton=icon("search",tr(R.string.s028),()->{if(noteSearchPopup!=null&&noteSearchPopup.isShowing())dismissNoteSearchPopup();else{renderNoteSearchResults();showNoteSearchPopup(panel);}});
+  searchButton=icon("search",tr(R.string.s028),()->{if(noteSearchPopup!=null&&noteSearchPopup.isShowing())dismissNoteSearchPopup();else showNoteSearchPopup(panel);});
   bar.addView(searchButton,new LinearLayout.LayoutParams(dp(52),dp(54)));
   FrameLayout field=new FrameLayout(this);EditText input=new EditText(this);toolbarSearchInput=input;
   input.setSingleLine(true);input.setTextSize(uiSize(17));input.setTextColor(INK);input.setHintTextColor(MUT);input.setHint(tr(R.string.s028));input.setBackgroundColor(Color.TRANSPARENT);input.setPadding(dp(4),0,dp(8),dp(3));input.setGravity(Gravity.CENTER_VERTICAL);input.setText(inner);
@@ -266,7 +266,7 @@ public class MainActivity extends Activity {
   input.addTextChangedListener(new TextWatcher(){public void beforeTextChanged(CharSequence q,int st,int c,int a){}public void onTextChanged(CharSequence q,int st,int before,int count){}public void afterTextChanged(Editable e){if(panel.input!=null&&!panel.input.getText().toString().contentEquals(e))panel.input.setText(e);}});
   panel.showToolbarResultsOnly();
   input.requestFocus();input.setSelection(input.length());
-  renderNoteSearchResults();showNoteSearchPopup(panel);
+  showNoteSearchPopup(panel);
   input.post(()->((android.view.inputmethod.InputMethodManager)getSystemService(INPUT_METHOD_SERVICE)).showSoftInput(input,android.view.inputmethod.InputMethodManager.SHOW_IMPLICIT));
  }
  void exitNoteSearchMode(){
