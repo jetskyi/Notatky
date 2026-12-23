@@ -21,7 +21,7 @@ final class ChecklistScreen {
   a.tool("customize",a.tr(R.string.individual_note),()->{commitPending();IndividualAppearanceEditor.open(a,id,null);});a.tool("search",a.tr(R.string.s028),this::toggleSearch);a.more(()->{commitPending();a.noteMenu(id);});
   scroll=new ScrollView(a);scroll.setFillViewport(true);content=a.column();content.setPadding(a.dp(12),a.dp(12),a.dp(12),a.dp(12));scroll.addView(content,new ScrollView.LayoutParams(-1,-2));
   searchPanel=new NoteSearchPanel(a,search,q->{search=q;matchIndex=-1;render();},this::nextMatch,index->{selectMatch(index);a.dismissNoteSearchPopup();});
-  searchPanel.setVisibility(View.GONE);
+
   a.root.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
   LinearLayout bottom=a.row();bottom.setBackgroundColor(a.bottomColor);TextView folderView=a.text(folder.isEmpty()?a.tr(R.string.no_folder):folder,14,a.readableOn(a.folderInk,a.bottomColor));folderView.setOnClickListener(v->{commitPending();a.assignFolder(id);});a.flex(bottom,folderView);
   bottom.addView(a.flagIcon(true,starred,a.tr(starred?R.string.unstar_note:R.string.star_note),()->a.toggleFlag(id,"starred")),new LinearLayout.LayoutParams(a.dp(46),a.dp(48)));bottom.addView(a.flagIcon(false,pin,a.tr(pin?R.string.unpin_note:R.string.pin_note),()->a.toggleFlag(id,"pinned")),new LinearLayout.LayoutParams(a.dp(46),a.dp(48)));

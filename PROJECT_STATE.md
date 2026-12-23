@@ -66,12 +66,11 @@ Updated: 2026-12-23
 - Complete source patch: `handoff/Notatky-v0.16.18-verified.patch`, relative to the published 0.16.17 commit above. The original candidate patch is retained for reference and excluded from the verified patch.
 
 
-## Working candidate 0.16.19 — floating Google-style note search
-- Base remains the published 0.16.17 commit `d168133cdf8fcee823fcd1431d24f60b8b641257`; `development` contains the complete unpublished candidate; `main` was not modified.
-- Replaced the inline search panel that occupied the note layout with a floating PopupWindow anchored below the toolbar search button. It overlays note content without pushing the note down.
-- The popup is borderless with a rounded surface and elevation. Outside taps dismiss it; the search button reopens it and preserves the query. Selecting a result navigates to its location and closes the suggestions. Previous/next arrows keep the popup open.
-- Applied the same popup behavior to standalone checklist search.
-- Added a clear separator below the search controls, white navigation arrows, and 8dp spacing between result tiles to prevent overlap.
-- Updated version name to 0.16.19 and default version code to 33.
-- Validation performed: inspected the edited source and integration points on `development`; confirmed `main` is unchanged and the branch contains the candidate changes. No push-triggered GitHub Actions runs were returned. Android compilation, automated tests and device/UI verification have not been run for this candidate.
-- Candidate patch: `handoff/Notatky-v0.16.19-candidate.patch`, relative to published 0.16.17.
+## Verified 0.16.19
+
+- Base for this release: published 0.16.18, tag `build-100071`, commit `73919122a155107e2858c83d280582da7cebda50`. The candidate in development was based on 0.16.17 and already included in the branch.
+- The note search panel is a floating popup anchored to the toolbar. It overlays the note, preserves the query on reopening and closes after selecting a result. Previous/next navigation keeps it open.
+- The same popup is used for standalone checklists. Corrected its visibility and back-button handling, and hide the keyboard with the popup's window token when dismissing it.
+- Search controls have a separator, white arrows and spaced result tiles. Version name is 0.16.19 and the default local version code is 33. CI version allocation and signing remain unchanged.
+- Android release compilation and permanent-signature verification are performed with release versionCode 100072. Java regression suites and locale resource checks are run locally. Physical-device and visual verification remain outstanding.
+- Source patch: `handoff/Notatky-v0.16.19-candidate.patch`. Its baseline is published 0.16.17. The release-specific verified patch is based on 0.16.18.
