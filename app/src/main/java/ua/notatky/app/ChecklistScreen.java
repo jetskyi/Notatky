@@ -20,7 +20,7 @@ final class ChecklistScreen {
   a.tool("undo",a.tr(R.string.undo),()->history(false));backStep=a.bar.getChildAt(a.bar.getChildCount()-1);a.tool("redo",a.tr(R.string.redo),()->history(true));forwardStep=a.bar.getChildAt(a.bar.getChildCount()-1);
   a.tool("customize",a.tr(R.string.individual_note),()->{commitPending();IndividualAppearanceEditor.open(a,id,null);});a.tool("search",a.tr(R.string.s028),this::toggleSearch);a.more(()->{commitPending();a.noteMenu(id);});
   scroll=new ScrollView(a);scroll.setFillViewport(true);content=a.column();content.setPadding(a.dp(12),a.dp(12),a.dp(12),a.dp(12));scroll.addView(content,new ScrollView.LayoutParams(-1,-2));
-  searchPanel=new NoteSearchPanel(a,search,q->{search=q;matchIndex=-1;render();},this::nextMatch,this::selectMatch);
+  searchPanel=new NoteSearchPanel(a,search,q->{search=q;matchIndex=-1;render();},this::nextMatch,index->{selectMatch(index);a.dismissNoteSearchPopup();});
   searchPanel.setVisibility(View.GONE);
   a.root.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
   LinearLayout bottom=a.row();bottom.setBackgroundColor(a.bottomColor);TextView folderView=a.text(folder.isEmpty()?a.tr(R.string.no_folder):folder,14,a.readableOn(a.folderInk,a.bottomColor));folderView.setOnClickListener(v->{commitPending();a.assignFolder(id);});a.flex(bottom,folderView);
@@ -47,7 +47,7 @@ final class ChecklistScreen {
   if(index<0||index>=matches.size())return;
   matchIndex=index;int row=matches.get(index).itemIndex()+1;
   if(row>=0&&row<searchRows.size()){View v=searchRows.get(row);scroll.post(()->{if(current())scroll.smoothScrollTo(0,Math.max(0,v.getTop()-a.dp(12)));});}
-  searchPanel.update(matches,matchIndex,!search.trim().isEmpty());a.dismissNoteSearchPopup();
+  searchPanel.update(matches,matchIndex,!search.trim().isEmpty());
  }
  void render(){String draft=draftEntry==null?null:draftEntry.getText().toString();draftEntry=null;draftRow=null;content.removeAllViews();checks.clear();searchRows.clear();prepared=search.trim().isEmpty()?null:new Search.Query(search,true);ChecklistRules.Data data=spec.list();
   LinearLayout heading=a.row();TextView name=a.text(data.name().isEmpty()?a.tr(R.string.checklist_name):data.name(),24,a.readableOn(data.name().isEmpty()?a.MUT:a.INK,a.BG));name.setTypeface(name.getTypeface(),Typeface.BOLD);name.setText(highlighted(data.name().isEmpty()?a.tr(R.string.checklist_name):data.name(),heading));a.flex(heading,name);heading.addView(a.icon("edit",a.tr(R.string.checklist_edit_list),()->{commitPending();ChecklistWidget.editContents(a,spec.list(),this::change);}),new LinearLayout.LayoutParams(a.dp(48),a.dp(48)));a.add(content,heading);searchRows.add(heading);
