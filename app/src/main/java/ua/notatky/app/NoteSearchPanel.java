@@ -19,7 +19,7 @@ final class NoteSearchPanel extends LinearLayout {
     NoteSearchPanel(MainActivity a, String query, Consumer<String> changed, IntConsumer navigate, IntConsumer select) {
         super(a); this.a=a;
         setOrientation(VERTICAL);setPadding(0,0,0,0);setBackgroundColor(android.graphics.Color.TRANSPARENT);
-        LinearLayout controls=a.row();controls.setPadding(a.dp(12),a.dp(6),a.dp(12),a.dp(6));
+        controls=a.row();controls.setGravity(Gravity.CENTER_VERTICAL);controls.setPadding(a.dp(12),a.dp(4),a.dp(12),a.dp(4));controls.setMinimumHeight(a.dp(48));
         input=new EditText(a);input.setSingleLine(true);input.setTextSize(a.noteSize(16));
         input.setTextColor(a.INK);input.setHintTextColor(a.MUT);input.setHint(a.tr(R.string.s028));
         input.setBackgroundColor(android.graphics.Color.TRANSPARENT);
@@ -29,7 +29,7 @@ final class NoteSearchPanel extends LinearLayout {
         count=a.text("0",13,a.ACC);count.setGravity(Gravity.CENTER);count.setPadding(0,0,0,0);
         controls.addView(count,new LayoutParams(a.dp(56),-2));
         TextView prev=a.text("↑",20,android.graphics.Color.WHITE), next=a.text("↓",20,android.graphics.Color.WHITE);
-        prev.setGravity(Gravity.CENTER);next.setGravity(Gravity.CENTER);
+        prev.setGravity(Gravity.CENTER);next.setGravity(Gravity.CENTER);prev.setPadding(0,0,0,0);next.setPadding(0,0,0,0);prev.setIncludeFontPadding(false);next.setIncludeFontPadding(false);prev.setMinHeight(a.dp(44));next.setMinHeight(a.dp(44));count.setIncludeFontPadding(false);
         prev.setContentDescription(a.tr(R.string.note_search_previous));
         next.setContentDescription(a.tr(R.string.note_search_next));
         prev.setOnClickListener(v->navigate.accept(-1));next.setOnClickListener(v->navigate.accept(1));
@@ -47,7 +47,7 @@ final class NoteSearchPanel extends LinearLayout {
         });
         update(Collections.emptyList(),-1,false);
     }
-    void update(List<NoteSearch.Match> found,int index,boolean hasQuery){
+    void showToolbarResultsOnly(){input.setVisibility(GONE);controls.getChildAt(1).setVisibility(GONE);controls.setGravity(Gravity.CENTER);}\n    void showFullSearchControls(){input.setVisibility(VISIBLE);controls.getChildAt(1).setVisibility(VISIBLE);controls.setGravity(Gravity.CENTER_VERTICAL);}\n    void update(List<NoteSearch.Match> found,int index,boolean hasQuery){
         matches=found;selected=index;
         count.setText(hasQuery?(index<0?"0":Integer.toString(index+1))+" / "+found.size():"0");
         empty.setVisibility(hasQuery&&found.isEmpty()?VISIBLE:GONE);
