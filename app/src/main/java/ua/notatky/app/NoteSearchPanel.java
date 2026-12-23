@@ -18,8 +18,8 @@ final class NoteSearchPanel extends LinearLayout {
     int selected = -1;
     NoteSearchPanel(MainActivity a, String query, Consumer<String> changed, IntConsumer navigate, IntConsumer select) {
         super(a); this.a=a;
-        setOrientation(VERTICAL);setPadding(a.dp(12),a.dp(4),a.dp(12),a.dp(6));setBackgroundColor(a.TOP);
-        LinearLayout controls=a.row();
+        setOrientation(VERTICAL);setPadding(0,0,0,0);setBackgroundColor(android.graphics.Color.TRANSPARENT);
+        LinearLayout controls=a.row();controls.setPadding(a.dp(12),a.dp(6),a.dp(12),a.dp(6));
         input=new EditText(a);input.setSingleLine(true);input.setTextSize(a.noteSize(16));
         input.setTextColor(a.INK);input.setHintTextColor(a.MUT);input.setHint(a.tr(R.string.s028));
         input.setBackgroundColor(android.graphics.Color.TRANSPARENT);
@@ -28,17 +28,18 @@ final class NoteSearchPanel extends LinearLayout {
                 new LayoutParams(a.dp(40),a.dp(44)));
         count=a.text("0",13,a.ACC);count.setGravity(Gravity.CENTER);count.setPadding(0,0,0,0);
         controls.addView(count,new LayoutParams(a.dp(56),-2));
-        TextView prev=a.text("↑",20,a.ACC), next=a.text("↓",20,a.ACC);
+        TextView prev=a.text("↑",20,android.graphics.Color.WHITE), next=a.text("↓",20,android.graphics.Color.WHITE);
         prev.setGravity(Gravity.CENTER);next.setGravity(Gravity.CENTER);
         prev.setContentDescription(a.tr(R.string.note_search_previous));
         next.setContentDescription(a.tr(R.string.note_search_next));
         prev.setOnClickListener(v->navigate.accept(-1));next.setOnClickListener(v->navigate.accept(1));
         controls.addView(prev,new LayoutParams(a.dp(40),a.dp(44)));
         controls.addView(next,new LayoutParams(a.dp(40),a.dp(44)));addView(controls,new LayoutParams(-1,-2));
-        empty=a.text(a.tr(R.string.note_search_empty),14,a.MUT);addView(empty,new LayoutParams(-1,-2));
-        list=new ListView(a);list.setDivider(null);list.setAdapter(adapter);
+        View divider=new View(a);divider.setBackgroundColor(a.SECTION);addView(divider,new LayoutParams(-1,a.dp(1)));
+        empty=a.text(a.tr(R.string.note_search_empty),14,a.MUT);empty.setPadding(a.dp(16),a.dp(12),a.dp(16),a.dp(12));addView(empty,new LayoutParams(-1,-2));
+        list=new ListView(a);list.setDivider(new android.graphics.drawable.ColorDrawable(android.graphics.Color.TRANSPARENT));list.setDividerHeight(a.dp(8));list.setPadding(a.dp(10),a.dp(8),a.dp(10),a.dp(8));list.setClipToPadding(false);list.setAdapter(adapter);
         list.setOnItemClickListener((parent,view,position,id)->select.accept(position));
-        addView(list,new LayoutParams(-1,a.dp(168)));
+        addView(list,new LayoutParams(-1,a.dp(184)));
         input.addTextChangedListener(new TextWatcher(){
             public void beforeTextChanged(CharSequence s,int start,int count,int after){}
             public void onTextChanged(CharSequence s,int start,int before,int count){}
@@ -63,7 +64,7 @@ final class NoteSearchPanel extends LinearLayout {
             s.setSpan(new BackgroundColorSpan(a.dark?0xff42685f:0xffb1e6dc),e.start(),e.end(),Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
             item.setText(TextUtils.concat((i+1)+". ",s));item.setMaxLines(2);
             item.setEllipsize(TextUtils.TruncateAt.END);item.setPadding(a.dp(10),a.dp(8),a.dp(10),a.dp(8));
-            item.setBackground(a.bg(i==selected?a.TOP:a.CARD,4));
+            item.setBackground(a.bg(i==selected?0xff505050:a.CARD,8));
             item.setLayoutParams(new AbsListView.LayoutParams(-1,-2));return item;
         }
     }
