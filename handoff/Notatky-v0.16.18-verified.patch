@@ -1,0 +1,614 @@
+diff --git a/PROJECT_STATE.md b/PROJECT_STATE.md
+index d7c9ec4a0561e690950da4950fbc05c7fa0e550f..146ff98ad2659df4d05ef530a766ddd14bc8a8cd 100644
+--- a/PROJECT_STATE.md
++++ b/PROJECT_STATE.md
+@@ -1,12 +1,12 @@
+ # PROJECT_STATE
+ 
+-Updated: 2026-12-09
++Updated: 2026-12-23
+ 
+ ## Baseline and handoff
+-- Latest main source checked: 0.16.16, commit 5952485a173220f08cf94a1a695c345b7fda202e. Latest APK asset metadata not independently verified. Previous verified Android release: 0.16.12, build 100060.
+-- Base for this incremental patch: 0.16.13-candidate, source commit 8f2a732b47044f8612481fe13f44c74bb99a2d75. The user tested the inline-photo implementation on a phone. Publication of 0.16.13 was not rechecked.
+-- Current working candidate: 0.16.17. Local incremental patch `Notatky-v0.16.17-candidate.patch` based on the verified 0.16.16 main source; no GitHub write or publication. The development branch still pointed to the earlier 0.16.13 handoff when checked.
+-- No branch writes, commits to GitHub, APK publication or release operations in this update. Codex handles integration, Android build, tests and publication.
++
++- Published 0.16.17: tag `build-100070`, commit `d168133cdf8fcee823fcd1431d24f60b8b641257`.
++- Working branch: `development`. The 0.16.18 candidate was already based on that published commit.
++- The release workflow and permanent signing configuration remain unchanged. No release was published during this review.
+ 
+ ## Implemented in 0.16.14
+ - Replaced the full-width inline photo ReplacementSpan with a floating-rectangle layout. The existing native Editable remains the single source of note text and IME input. Photo markers occupy zero native layout width and are excluded from the visible flow; actual text is measured in free intervals around the transformed photo polygon, including across newline boundaries and around multiple images.
+@@ -53,3 +53,14 @@ Updated: 2026-12-09
+ - Native note editor: vertical drag after touch slop, native taps/long press/horizontal gestures, bounded OverScroller inertia, cancelled on new touch, text changes, viewport size change and detach. Floating-note scroll releases also request inertia; photo/list controls and audio seeking keep their existing gesture handling.
+ - Plain text bypasses attachment parsing when no marker start exists. Existing audio/photo spans with matching positions are retained instead of recreated after each keypress. Database, marker formats, backup, four locales, media and note actions unchanged.
+ - Local validation: NoteScrollRulesTest passed 4,013 assertions; PhotoRulesTest passed 19; FloatingPhotoFlowTest passed 59,304; ChecklistRulesTest passed 3,122 checklist and 920 mixed-flow assertions. Java syntax parsing passed for three complete files and two recovered class fragments. All old Java hunk lines were matched to the published source; git apply checked against locally recovered exact contexts, including the complete InlinePhoto source. Main source 0.16.16 read-only check, no repository modification. Full Android compile, physical-device scrolling, Samsung keyboard/IME, photo/list and audio regression tests remain required.
++
++
++## Verified candidate 0.16.18
++
++- Local version name 0.16.18, default build/versionCode 32. CI continues to allocate increasing version codes using its existing workflow.
++- Corrected invalid Java escape sequences in the candidate and kept focus in the search input while typing. The search panel now supports clearing, previous/next navigation, contextual result selection and an empty-result message in all four languages.
++- Search results follow title and body order. Embedded checklist labels are searched as visible text, with correct original marker positions, highlighting and navigation. Standalone checklists use the same search panel. The title divider stays with the title when a note background is enabled.
++- Added deterministic search and locale tests. Java regression suites and desktop SQLite regression tests passed. Android debug and signed release builds were verified locally with the existing permanent certificate and package `ua.notatky.app`.
++- Android lint reports 75 errors and 202 warnings. Comparison with published 0.16.17 found the same 75 errors, with no added or removed error messages. Lint remains failing on existing findings.
++- Android device and visual testing were not performed. Verify keyboard interaction, scrolling to results and embedded checklist highlighting on a phone.
++- Complete source patch: `handoff/Notatky-v0.16.18-verified.patch`, relative to the published 0.16.17 commit above. The original candidate patch is retained for reference and excluded from the verified patch.
+diff --git a/app/build.gradle b/app/build.gradle
+index 71dfbf1a4e22b8150279435ef8efa82b45a4531f..0bba136bb116448d078342ecaf06a38a3f7fe0e9 100644
+--- a/app/build.gradle
++++ b/app/build.gradle
+@@ -3,12 +3,12 @@ def signingEnv = ['NOTATKY_KEYSTORE', 'NOTATKY_STORE_PASSWORD', 'NOTATKY_KEY_ALI
+ def hasReleaseSigning = signingEnv.every { System.getenv(it) }
+ def migrationSigning = providers.gradleProperty('notatkyMigrationSigning').getOrElse('false') == 'true'
+ if (migrationSigning && !hasReleaseSigning) throw new GradleException('Migration APK requires the permanent signing key.')
+-def requestedCode = providers.gradleProperty('notatkyVersionCode').getOrElse('31')
++def requestedCode = providers.gradleProperty('notatkyVersionCode').getOrElse('32')
+ if (!(requestedCode ==~ /[1-9][0-9]*/) || requestedCode.toLong() > 2100000000L) {
+  throw new GradleException('notatkyVersionCode must be an integer from 1 to 2100000000')
+ }
+ android { namespace 'ua.notatky.app'; compileSdk 35
+- defaultConfig { applicationId 'ua.notatky.app'; minSdk 26; targetSdk 34; versionCode requestedCode.toInteger(); versionName '0.16.17' }
++ defaultConfig { applicationId 'ua.notatky.app'; minSdk 26; targetSdk 34; versionCode requestedCode.toInteger(); versionName '0.16.18' }
+  compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+  signingConfigs {
+   if (hasReleaseSigning) {
+diff --git a/app/src/main/java/ua/notatky/app/ChecklistScreen.java b/app/src/main/java/ua/notatky/app/ChecklistScreen.java
+index f50e3ee2f69b8d52829a09eb387cb10f21b0f665..445b1b4efe04878c7f73318b34742351a54b779c 100644
+--- a/app/src/main/java/ua/notatky/app/ChecklistScreen.java
++++ b/app/src/main/java/ua/notatky/app/ChecklistScreen.java
+@@ -12,18 +12,21 @@ import java.util.*;
+ /** A dedicated native list screen; the stored note remains compatible with backup, folders and trash. */
+ final class ChecklistScreen {
+  final MainActivity a;final long id;PhotoRules.Spec spec;final LinearLayout content;final ScrollView scroll;final View screen;final String before,after;
+- long lastTap=-1;int lastItem=-1;final ArrayDeque<PhotoRules.Spec> undo=new ArrayDeque<>(),redo=new ArrayDeque<>();View backStep,forwardStep,progressBar;TextView greenCount,redCount,totalCount;final ArrayList<View> checks=new ArrayList<>();String search="";Search.Query prepared;EditText draftEntry;LinearLayout draftRow;final ArrayList<View> matches=new ArrayList<>();int matchIndex;
+- ChecklistScreen(MainActivity a,long id,PhotoRules.Hit hit,String body,String noteTitle,String folder,boolean pin,boolean starred,long created,long edited){this.a=a;this.id=id;this.spec=hit.spec();before=body.substring(0,hit.start());after=body.substring(hit.end());
++ long lastTap=-1;int lastItem=-1;final ArrayDeque<PhotoRules.Spec> undo=new ArrayDeque<>(),redo=new ArrayDeque<>();View backStep,forwardStep,progressBar;TextView greenCount,redCount,totalCount;final ArrayList<View> checks=new ArrayList<>();String search="";Search.Query prepared;EditText draftEntry;LinearLayout draftRow;final ArrayList<View> searchRows=new ArrayList<>();int matchIndex=-1;NoteSearchPanel searchPanel;List<NoteSearch.Match> matches=Collections.emptyList();
++ ChecklistScreen(MainActivity a,long id,PhotoRules.Hit hit,String body,String noteTitle,String folder,boolean pin,boolean starred,long created,long edited){this.a=a;this.id=id;this.spec=hit.spec();search=a.inner;before=body.substring(0,hit.start());after=body.substring(hit.end());
+   a.editing=false;a.base(a.tr(R.string.checklist_type),a::finishEditor);screen=a.screen;
+   // Retain a non-visible body/title mirror for shared note metadata actions. No editor or photo widget is shown.
+   a.editor=new EditText(a);a.editor.setText(body);a.titleEditor=new EditText(a);a.titleEditor.setText(noteTitle);a.readerScroll=null;
+   a.tool("undo",a.tr(R.string.undo),()->history(false));backStep=a.bar.getChildAt(a.bar.getChildCount()-1);a.tool("redo",a.tr(R.string.redo),()->history(true));forwardStep=a.bar.getChildAt(a.bar.getChildCount()-1);
+-  a.tool("customize",a.tr(R.string.individual_note),()->{commitPending();IndividualAppearanceEditor.open(a,id,null);});a.tool("search",a.tr(R.string.s028),()->a.prompt(a.tr(R.string.s028),search,q->{search=q;matchIndex=0;render();nextMatch(0);}));a.more(()->{commitPending();a.noteMenu(id);});
+-  scroll=new ScrollView(a);scroll.setFillViewport(true);content=a.column();content.setPadding(a.dp(12),a.dp(12),a.dp(12),a.dp(12));scroll.addView(content,new ScrollView.LayoutParams(-1,-2));a.root.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
++  a.tool("customize",a.tr(R.string.individual_note),()->{commitPending();IndividualAppearanceEditor.open(a,id,null);});a.tool("search",a.tr(R.string.s028),this::toggleSearch);a.more(()->{commitPending();a.noteMenu(id);});
++  scroll=new ScrollView(a);scroll.setFillViewport(true);content=a.column();content.setPadding(a.dp(12),a.dp(12),a.dp(12),a.dp(12));scroll.addView(content,new ScrollView.LayoutParams(-1,-2));
++  searchPanel=new NoteSearchPanel(a,search,q->{search=q;matchIndex=-1;render();},this::nextMatch,this::selectMatch);
++  searchPanel.setVisibility(View.GONE);a.root.addView(searchPanel,new LinearLayout.LayoutParams(-1,-2));
++  a.root.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
+   LinearLayout bottom=a.row();bottom.setBackgroundColor(a.bottomColor);TextView folderView=a.text(folder.isEmpty()?a.tr(R.string.no_folder):folder,14,a.readableOn(a.folderInk,a.bottomColor));folderView.setOnClickListener(v->{commitPending();a.assignFolder(id);});a.flex(bottom,folderView);
+   bottom.addView(a.flagIcon(true,starred,a.tr(starred?R.string.unstar_note:R.string.star_note),()->a.toggleFlag(id,"starred")),new LinearLayout.LayoutParams(a.dp(46),a.dp(48)));bottom.addView(a.flagIcon(false,pin,a.tr(pin?R.string.unpin_note:R.string.pin_note),()->a.toggleFlag(id,"pinned")),new LinearLayout.LayoutParams(a.dp(46),a.dp(48)));
+   bottom.addView(a.icon("alarm",a.tr(R.string.s011),()->a.noteAction(id,6)),new LinearLayout.LayoutParams(a.dp(42),a.dp(48)));
+-  bottom.addView(a.icon("info",a.tr(R.string.details),()->new ThemeUi.Builder(a).setTitle(a.tr(R.string.details)).setMessage(a.day(created)+" "+a.fmt(created,"HH:mm")+a.tr(R.string.s029)+a.fmt(edited,"dd.MM.yyyy HH:mm")).setPositiveButton(a.tr(R.string.s058),null).show()),new LinearLayout.LayoutParams(a.dp(42),a.dp(48)));a.add(a.root,bottom);render();
++  bottom.addView(a.icon("info",a.tr(R.string.details),()->new ThemeUi.Builder(a).setTitle(a.tr(R.string.details)).setMessage(a.day(created)+" "+a.fmt(created,"HH:mm")+a.tr(R.string.s029)+a.fmt(edited,"dd.MM.yyyy HH:mm")).setPositiveButton(a.tr(R.string.s058),null).show()),new LinearLayout.LayoutParams(a.dp(42),a.dp(48)));a.add(a.root,bottom);render();if(!search.trim().isEmpty())nextMatch(1);
+  }
+  boolean current(){return a.active==id&&a.screen==screen&&!a.isDestroyed();}
+  void change(ChecklistRules.Data data){if(!current()||data.equals(spec.list()))return;lastTap=-1;undo.push(spec);while(undo.size()>30)undo.removeLast();redo.clear();persist(spec.withList(data),true);}
+@@ -31,14 +34,30 @@ final class ChecklistScreen {
+  void persist(PhotoRules.Spec next,boolean redraw){if(!current())return;int y=scroll.getScrollY();boolean renamed=!spec.list().name().equals(next.list().name());spec=next;String body=before+spec.marker()+after,title=renamed?ChecklistWidget.title(a,spec.list()):a.titleEditor.getText().toString();a.editor.setText(body);a.titleEditor.setText(title);a.saveBoth(id,body,title);if(redraw){render();scroll.post(()->{if(current())scroll.scrollTo(0,y);});}else refreshStatus();}
+  void tap(int index){if(!current()||index>=spec.list().items().size())return;long now=SystemClock.uptimeMillis();boolean twice=lastItem==index&&lastTap>=0&&now-lastTap<=ViewConfiguration.getDoubleTapTimeout();lastItem=index;lastTap=twice?-1:now;ChecklistRules.Data updated=spec.list().tap(index,twice);if(!updated.equals(spec.list())){undo.push(spec);while(undo.size()>30)undo.removeLast();redo.clear();persist(spec.withList(updated),false);}}
+  void refreshStatus(){backStep.setVisibility(undo.isEmpty()?View.GONE:View.VISIBLE);forwardStep.setVisibility(redo.isEmpty()?View.GONE:View.VISIBLE);ChecklistRules.Progress p=spec.list().progress();greenCount.setText("✓ "+p.done());redCount.setText("✕ "+p.skipped());totalCount.setText((p.done()+p.skipped())+" / "+p.total());progressBar.setContentDescription((p.done()+p.skipped())+" / "+p.total());progressBar.invalidate();for(int i=0;i<checks.size();i++){View v=checks.get(i);ChecklistRules.Item item=spec.list().items().get(i);v.setContentDescription(item.text()+" — "+a.tr(item.state()==ChecklistRules.DONE?R.string.checklist_state_done:item.state()==ChecklistRules.SKIPPED?R.string.checklist_state_skipped:R.string.checklist_state_pending));v.invalidate();}}
+- CharSequence highlighted(String text,View row){if(prepared==null)return text;List<Search.Hit> hits=prepared.find(text,()->false);if(hits.isEmpty())return text;matches.add(row);SpannableString result=new SpannableString(text);for(Search.Hit hit:hits)if(hit.start()>=0&&hit.end()<=text.length()&&hit.end()>hit.start())result.setSpan(new BackgroundColorSpan(a.dark?0xff61522f:0xffffe2a0),hit.start(),hit.end(),Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);return result;}
+- void nextMatch(int delta){if(matches.isEmpty())return;matchIndex=Math.floorMod(matchIndex+delta,matches.size());View v=matches.get(matchIndex);scroll.post(()->{if(current())scroll.smoothScrollTo(0,Math.max(0,v.getTop()-a.dp(12)));});}
+- void render(){String draft=draftEntry==null?null:draftEntry.getText().toString();draftEntry=null;draftRow=null;content.removeAllViews();checks.clear();matches.clear();prepared=search.trim().isEmpty()?null:new Search.Query(search,true);ChecklistRules.Data data=spec.list();
+-  LinearLayout heading=a.row();TextView name=a.text(data.name().isEmpty()?a.tr(R.string.checklist_name):data.name(),24,a.readableOn(data.name().isEmpty()?a.MUT:a.INK,a.BG));name.setTypeface(name.getTypeface(),Typeface.BOLD);name.setText(highlighted(data.name().isEmpty()?a.tr(R.string.checklist_name):data.name(),heading));a.flex(heading,name);heading.addView(a.icon("edit",a.tr(R.string.checklist_edit_list),()->{commitPending();ChecklistWidget.editContents(a,spec.list(),this::change);}),new LinearLayout.LayoutParams(a.dp(48),a.dp(48)));a.add(content,heading);
++ CharSequence highlighted(String text,View row){if(prepared==null)return text;List<Search.Hit> hits=prepared.find(text,()->false);if(hits.isEmpty())return text;SpannableString result=new SpannableString(text);for(Search.Hit hit:hits)if(hit.start()>=0&&hit.end()<=text.length()&&hit.end()>hit.start())result.setSpan(new BackgroundColorSpan(a.dark?0xff61522f:0xffffe2a0),hit.start(),hit.end(),Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);return result;}
++ void toggleSearch(){
++  if(searchPanel.getVisibility()==View.VISIBLE){searchPanel.setVisibility(View.GONE);a.hideKeyboardIfPresent();return;}
++  searchPanel.setVisibility(View.VISIBLE);searchPanel.input.requestFocus();searchPanel.input.setSelection(searchPanel.input.length());
++  ((android.view.inputmethod.InputMethodManager)a.getSystemService(android.content.Context.INPUT_METHOD_SERVICE)).showSoftInput(searchPanel.input,android.view.inputmethod.InputMethodManager.SHOW_IMPLICIT);
++ }
++ void nextMatch(int delta){
++  if(matches.isEmpty())return;
++  selectMatch(matchIndex<0?(delta<0?matches.size()-1:0):Math.floorMod(matchIndex+delta,matches.size()));
++ }
++ void selectMatch(int index){
++  if(index<0||index>=matches.size())return;
++  matchIndex=index;int row=matches.get(index).itemIndex()+1;
++  if(row>=0&&row<searchRows.size()){View v=searchRows.get(row);scroll.post(()->{if(current())scroll.smoothScrollTo(0,Math.max(0,v.getTop()-a.dp(12)));});}
++  searchPanel.update(matches,matchIndex,!search.trim().isEmpty());
++ }
++ void render(){String draft=draftEntry==null?null:draftEntry.getText().toString();draftEntry=null;draftRow=null;content.removeAllViews();checks.clear();searchRows.clear();prepared=search.trim().isEmpty()?null:new Search.Query(search,true);ChecklistRules.Data data=spec.list();
++  LinearLayout heading=a.row();TextView name=a.text(data.name().isEmpty()?a.tr(R.string.checklist_name):data.name(),24,a.readableOn(data.name().isEmpty()?a.MUT:a.INK,a.BG));name.setTypeface(name.getTypeface(),Typeface.BOLD);name.setText(highlighted(data.name().isEmpty()?a.tr(R.string.checklist_name):data.name(),heading));a.flex(heading,name);heading.addView(a.icon("edit",a.tr(R.string.checklist_edit_list),()->{commitPending();ChecklistWidget.editContents(a,spec.list(),this::change);}),new LinearLayout.LayoutParams(a.dp(48),a.dp(48)));a.add(content,heading);searchRows.add(heading);
+   View bar=new View(a){final Paint p=new Paint(3);protected void onDraw(Canvas c){ChecklistRules.Progress progress=spec.list().progress();float w=getWidth(),h=getHeight();Path clip=new Path();clip.addRoundRect(new RectF(0,0,w,h),h/2,h/2,Path.Direction.CW);c.save();c.clipPath(clip);p.setColor(ThemeUi.outline(a));c.drawRect(0,0,w,h,p);float green=(float)(w*progress.green()),red=(float)(w*progress.red());p.setColor(0xff268654);c.drawRect(0,0,green,h,p);p.setColor(0xffc44249);c.drawRect(green,0,green+red,h,p);c.restore();}};progressBar=bar;ChecklistWidget.tileAdd(a,content,bar,a.dp(10));
+   LinearLayout counts=a.row();greenCount=a.text("",15,a.dark?0xff75dfa2:0xff268654);redCount=a.text("",15,a.dark?0xffff8c91:0xffc44249);totalCount=a.text("",15,a.INK);totalCount.setGravity(Gravity.RIGHT);a.flex(counts,greenCount);a.flex(counts,redCount);a.flex(counts,totalCount);ChecklistWidget.tileAdd(a,content,counts,-2);
+-  for(int i=0;i<data.items().size();i++){final int index=i;ChecklistRules.Item item=data.items().get(i);LinearLayout row=a.row();row.setMinimumHeight(a.dp(64));row.setBackground(ChecklistWidget.tile(a,a.CARD));row.setPadding(a.dp(8),a.dp(6),a.dp(10),a.dp(6));View check=new View(a){final Paint p=new Paint(3);protected void onDraw(Canvas c){ChecklistRules.Item item=spec.list().items().get(index);float size=a.dp(28),x=getWidth()/2f,y=getHeight()/2f;int color=item.state()==ChecklistRules.DONE?(a.dark?0xff75dfa2:0xff268654):item.state()==ChecklistRules.SKIPPED?(a.dark?0xffff8c91:0xffc44249):a.MUT;p.setColor(color);p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(a.dp(1.7f));c.drawRoundRect(x-size/2,y-size/2,x+size/2,y+size/2,a.dp(4),a.dp(4),p);p.setStrokeWidth(a.dp(3));p.setStrokeCap(Paint.Cap.ROUND);p.setStrokeJoin(Paint.Join.ROUND);if(item.state()==ChecklistRules.DONE){Path path=new Path();path.moveTo(x-size*.28f,y);path.lineTo(x-size*.06f,y+size*.22f);path.lineTo(x+size*.31f,y-size*.26f);c.drawPath(path,p);}else if(item.state()==ChecklistRules.SKIPPED){c.drawLine(x-size*.23f,y-size*.23f,x+size*.23f,y+size*.23f,p);c.drawLine(x-size*.23f,y+size*.23f,x+size*.23f,y-size*.23f,p);}}};check.setFocusable(true);check.setOnClickListener(v->tap(index));checks.add(check);row.addView(check,new LinearLayout.LayoutParams(a.dp(48),a.dp(52)));TextView label=a.text(item.text(),17,a.readableOn(a.INK,a.CARD));label.setPadding(a.dp(8),a.dp(7),a.dp(8),a.dp(7));label.setText(highlighted(item.text(),row));a.flex(row,label);ChecklistWidget.tileAdd(a,content,row,-2);}
+-  Button plus=ChecklistWidget.plus(a,()->add());plus.setEnabled(data.items().size()<ChecklistRules.MAX_ITEMS);ChecklistWidget.tileAdd(a,content,plus,a.dp(64));Button finish=a.button(a.tr(R.string.checklist_finish),()->finish());finish.setGravity(Gravity.CENTER);finish.setBackground(a.bg(a.ACC,8));finish.setTextColor(a.readableOn(Color.WHITE,a.ACC));ChecklistWidget.tileAdd(a,content,finish,a.dp(52));if(!search.trim().isEmpty()){LinearLayout nav=a.row();TextView count=a.text(matches.size()+"",14,a.INK);a.flex(nav,count);a.flex(nav,a.button("‹",()->nextMatch(-1)));a.flex(nav,a.button("›",()->nextMatch(1)));a.flex(nav,a.button("×",()->{search="";render();}));content.addView(nav,1,new LinearLayout.LayoutParams(-1,-2));}refreshStatus();if(draft!=null)showDraft(draft,false);
++  for(int i=0;i<data.items().size();i++){final int index=i;ChecklistRules.Item item=data.items().get(i);LinearLayout row=a.row();row.setMinimumHeight(a.dp(64));row.setBackground(ChecklistWidget.tile(a,a.CARD));row.setPadding(a.dp(8),a.dp(6),a.dp(10),a.dp(6));View check=new View(a){final Paint p=new Paint(3);protected void onDraw(Canvas c){ChecklistRules.Item item=spec.list().items().get(index);float size=a.dp(28),x=getWidth()/2f,y=getHeight()/2f;int color=item.state()==ChecklistRules.DONE?(a.dark?0xff75dfa2:0xff268654):item.state()==ChecklistRules.SKIPPED?(a.dark?0xffff8c91:0xffc44249):a.MUT;p.setColor(color);p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(a.dp(1.7f));c.drawRoundRect(x-size/2,y-size/2,x+size/2,y+size/2,a.dp(4),a.dp(4),p);p.setStrokeWidth(a.dp(3));p.setStrokeCap(Paint.Cap.ROUND);p.setStrokeJoin(Paint.Join.ROUND);if(item.state()==ChecklistRules.DONE){Path path=new Path();path.moveTo(x-size*.28f,y);path.lineTo(x-size*.06f,y+size*.22f);path.lineTo(x+size*.31f,y-size*.26f);c.drawPath(path,p);}else if(item.state()==ChecklistRules.SKIPPED){c.drawLine(x-size*.23f,y-size*.23f,x+size*.23f,y+size*.23f,p);c.drawLine(x-size*.23f,y+size*.23f,x+size*.23f,y-size*.23f,p);}}};check.setFocusable(true);check.setOnClickListener(v->tap(index));checks.add(check);row.addView(check,new LinearLayout.LayoutParams(a.dp(48),a.dp(52)));TextView label=a.text(item.text(),17,a.readableOn(a.INK,a.CARD));label.setPadding(a.dp(8),a.dp(7),a.dp(8),a.dp(7));label.setText(highlighted(item.text(),row));a.flex(row,label);ChecklistWidget.tileAdd(a,content,row,-2);searchRows.add(row);}
++  Button plus=ChecklistWidget.plus(a,()->add());plus.setEnabled(data.items().size()<ChecklistRules.MAX_ITEMS);ChecklistWidget.tileAdd(a,content,plus,a.dp(64));Button finish=a.button(a.tr(R.string.checklist_finish),()->finish());finish.setGravity(Gravity.CENTER);finish.setBackground(a.bg(a.ACC,8));finish.setTextColor(a.readableOn(Color.WHITE,a.ACC));ChecklistWidget.tileAdd(a,content,finish,a.dp(52));matches=prepared==null?Collections.emptyList():NoteSearch.find("",spec.marker(),prepared,()->false);
++  if(searchPanel!=null)searchPanel.update(matches,matchIndex,prepared!=null);
++  refreshStatus();if(draft!=null)showDraft(draft,false);
+  }
+  void add(){lastTap=-1;if(draftEntry!=null){draftEntry.requestFocus();return;}showDraft("",true);}
+  void showDraft(String text,boolean focus){if(spec.list().items().size()>=ChecklistRules.MAX_ITEMS)return;draftRow=a.row();draftRow.setBackground(ChecklistWidget.tile(a,a.CARD));EditText e=new EditText(a);e.setHint(a.tr(R.string.checklist_item));e.setText(text);e.setTextColor(a.INK);e.setHintTextColor(a.MUT);e.setTextSize(a.uiSize(17));e.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(ChecklistRules.MAX_ITEM)});e.setBackgroundColor(Color.TRANSPARENT);e.setPadding(a.dp(12),a.dp(10),a.dp(8),a.dp(10));draftEntry=e;draftRow.addView(e,new LinearLayout.LayoutParams(0,-2,1));Runnable accept=()->{if(!current()||draftEntry!=e)return;String value=e.getText().toString().trim();if(value.isEmpty()){e.setError(a.tr(R.string.checklist_item_required));return;}if(spec.list().items().size()>=ChecklistRules.MAX_ITEMS)return;draftEntry=null;draftRow=null;a.hideKeyboardIfPresent();change(spec.list().add(value));scroll.post(()->{if(current())scroll.fullScroll(View.FOCUS_DOWN);});};draftRow.addView(a.icon("check",a.tr(R.string.checklist_save),accept),new LinearLayout.LayoutParams(a.dp(48),a.dp(52)));draftRow.addView(a.icon("close",a.tr(R.string.s002),()->{if(draftEntry!=e)return;content.removeView(draftRow);draftRow=null;draftEntry=null;a.hideKeyboardIfPresent();}),new LinearLayout.LayoutParams(a.dp(48),a.dp(52)));LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2);lp.bottomMargin=a.dp(8);content.addView(draftRow,Math.max(0,content.getChildCount()-2),lp);if(focus){e.requestFocus();e.post(()->{if(current()&&draftEntry==e){scroll.smoothScrollTo(0,draftRow.getTop());((android.view.inputmethod.InputMethodManager)a.getSystemService(android.content.Context.INPUT_METHOD_SERVICE)).showSoftInput(e,android.view.inputmethod.InputMethodManager.SHOW_IMPLICIT);}});}}
+diff --git a/app/src/main/java/ua/notatky/app/ChecklistWidget.java b/app/src/main/java/ua/notatky/app/ChecklistWidget.java
+index 1d7c7bfaae7d4896c6f6482f5cee932542d45a0b..e4de53ee6e4194ee2c175e83ec81d25441f42086 100644
+--- a/app/src/main/java/ua/notatky/app/ChecklistWidget.java
++++ b/app/src/main/java/ua/notatky/app/ChecklistWidget.java
+@@ -41,9 +41,28 @@ final class ChecklistWidget {
+  private void rect(Canvas c,float l,float t,float r,float b,float rad,int color){p.setStyle(Paint.Style.FILL);p.setColor(color);c.drawRoundRect(l,t,r,b,rad,rad,p);}
+  private void stroke(Canvas c,float l,float t,float r,float b,float rad,int color){p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(1.5f);p.setColor(color);c.drawRoundRect(l,t,r,b,rad,rad,p);p.setStyle(Paint.Style.FILL);}
+  private void mark(Canvas c,float cx,float cy,int state,int color,float size){p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(size/7);p.setStrokeCap(Paint.Cap.ROUND);p.setStrokeJoin(Paint.Join.ROUND);p.setColor(color);if(state==ChecklistRules.DONE){Path path=new Path();path.moveTo(cx-size*.28f,cy);path.lineTo(cx-size*.07f,cy+size*.22f);path.lineTo(cx+size*.31f,cy-size*.26f);c.drawPath(path,p);}else if(state==ChecklistRules.SKIPPED){c.drawLine(cx-size*.22f,cy-size*.22f,cx+size*.22f,cy+size*.22f,p);c.drawLine(cx+size*.22f,cy-size*.22f,cx-size*.22f,cy+size*.22f,p);}p.setStyle(Paint.Style.FILL);}
+- void draw(Canvas c,PhotoRules.Spec spec,PhotoGeometry.Shape shape){ChecklistRules.Data data=spec.list();ChecklistRules.Layout l=new ChecklistRules.Layout(data);float scale=(float)shape.width()/ChecklistRules.LOGICAL_WIDTH;float scaleY=(float)shape.height()/l.height;float rad=a.appearance.pixel()?0:8;int ink=a.readableOn(a.INK,a.CARD),accent=a.readableOn(a.ACC,a.CARD);c.save();c.translate((float)shape.cx(),(float)shape.cy());c.rotate(shape.angle());c.translate((float)-shape.width()/2,(float)-shape.height()/2);c.scale(scale,scaleY);c.clipRect(0,0,320,l.height);rect(c,0,0,320,l.height,rad,a.CARD);stroke(c,.8f,.8f,319.2f,l.height-.8f,rad,ThemeUi.outline(a));float y=28;for(String s:l.title){line(c,s.isEmpty()?a.tr(R.string.checklist_type):s,14,y,250,17,ink,true);y+=22;}p.setColor(accent);p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(2);p.setStrokeCap(Paint.Cap.ROUND);c.drawLine(282,32,297,17,p);c.drawLine(282,32,280,39,p);c.drawLine(280,39,287,37,p);c.drawLine(287,37,302,22,p);c.drawLine(297,17,302,22,p);p.setStyle(Paint.Style.FILL);
++ private void markedLine(Canvas c,String line,float x,float y,float max,float size,int color,boolean bold,
++                         List<NoteSearch.Match> hits,int item,int offset){
++  if(hits!=null&&!line.isEmpty()){
++   p.setStyle(Paint.Style.FILL);p.setTypeface(Typeface.create(a.appearanceNormal,bold?Typeface.BOLD:Typeface.NORMAL));
++   p.setTextSize(size);p.setTextScaleX(1);float width=p.measureText(line),scale=width>max?max/width:1;
++   for(NoteSearch.Match hit:hits)if(hit.itemIndex()==item){
++    int lo=Math.max(0,hit.from()-offset),hi=Math.min(line.length(),hit.to()-offset);
++    if(lo<hi){float left=x+p.measureText(line,0,lo)*scale,right=x+p.measureText(line,0,hi)*scale;
++     rect(c,left,y-size,right,y+size*.22f,2,a.dark?0xff42685f:0xffb1e6dc);}
++   }
++  }
++  line(c,line,x,y,max,size,color,bold);
++ }
++ void draw(Canvas c,PhotoRules.Spec spec,PhotoGeometry.Shape shape,int rawStart){ChecklistRules.Data data=spec.list();ChecklistRules.Layout l=new ChecklistRules.Layout(data);float scale=(float)shape.width()/ChecklistRules.LOGICAL_WIDTH;float scaleY=(float)shape.height()/l.height;float rad=a.appearance.pixel()?0:8;int ink=a.readableOn(a.INK,a.CARD),accent=a.readableOn(a.ACC,a.CARD);c.save();c.translate((float)shape.cx(),(float)shape.cy());c.rotate(shape.angle());c.translate((float)-shape.width()/2,(float)-shape.height()/2);c.scale(scale,scaleY);c.clipRect(0,0,320,l.height);rect(c,0,0,320,l.height,rad,a.CARD);stroke(c,.8f,.8f,319.2f,l.height-.8f,rad,ThemeUi.outline(a));List<NoteSearch.Match> found=a.widgetSearchHits.get(rawStart);float y=28;int titleOffset=0;
++  for(String s:l.title){int at=data.name().indexOf(s,titleOffset);if(at<0)at=titleOffset;
++   markedLine(c,s.isEmpty()?a.tr(R.string.checklist_type):s,14,y,250,17,ink,true,found,-1,at);
++   titleOffset=at+s.length();y+=22;}p.setColor(accent);p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(2);p.setStrokeCap(Paint.Cap.ROUND);c.drawLine(282,32,297,17,p);c.drawLine(282,32,280,39,p);c.drawLine(280,39,287,37,p);c.drawLine(287,37,302,22,p);c.drawLine(297,17,302,22,p);p.setStyle(Paint.Style.FILL);
+   ChecklistRules.Progress progress=data.progress();float ptop=l.progressTop;float left=14,right=306,full=right-left;rect(c,left,ptop,right,ptop+9,4,ThemeUi.outline(a));c.save();Path clip=new Path();clip.addRoundRect(new RectF(left,ptop,right,ptop+9),4,4,Path.Direction.CW);c.clipPath(clip);float green=(float)(full*progress.green()),red=(float)(full*progress.red());if(green>0)rect(c,left,ptop,left+green,ptop+9,0,GREEN);if(red>0)rect(c,left+green,ptop,left+green+red,ptop+9,0,RED);c.restore();mark(c,22,ptop+27,ChecklistRules.DONE,a.dark?0xff75dfa2:GREEN,18);line(c,""+progress.done(),35,ptop+32,72,14,ink,true);mark(c,122,ptop+27,ChecklistRules.SKIPPED,a.dark?0xffff8c91:RED,18);line(c,""+progress.skipped(),135,ptop+32,65,14,ink,true);line(c,(progress.done()+progress.skipped())+" / "+progress.total(),222,ptop+32,84,14,ink,true);
+-  for(ChecklistRules.Row row:l.rows){ChecklistRules.Item item=data.items().get(row.index());float cy=row.top()+row.height()/2f;int color=item.state()==ChecklistRules.DONE?(a.dark?0xff75dfa2:GREEN):item.state()==ChecklistRules.SKIPPED?(a.dark?0xffff8c91:RED):ThemeUi.outline(a);rect(c,10,row.top(),310,row.top()+row.height(),rad,a.BG);stroke(c,10,row.top(),310,row.top()+row.height(),rad,ThemeUi.outline(a));stroke(c,14,cy-13,40,cy+13,4,color);if(item.state()!=ChecklistRules.PENDING)mark(c,27,cy,item.state(),color,24);float baseline=row.top()+23;for(String text:row.lines()){line(c,text,54,baseline,251,16,a.readableOn(a.INK,a.BG),false);baseline+=21;}}
++  for(ChecklistRules.Row row:l.rows){ChecklistRules.Item item=data.items().get(row.index());float cy=row.top()+row.height()/2f;int color=item.state()==ChecklistRules.DONE?(a.dark?0xff75dfa2:GREEN):item.state()==ChecklistRules.SKIPPED?(a.dark?0xffff8c91:RED):ThemeUi.outline(a);rect(c,10,row.top(),310,row.top()+row.height(),rad,a.BG);stroke(c,10,row.top(),310,row.top()+row.height(),rad,ThemeUi.outline(a));stroke(c,14,cy-13,40,cy+13,4,color);if(item.state()!=ChecklistRules.PENDING)mark(c,27,cy,item.state(),color,24);float baseline=row.top()+23;int offset=0;for(String text:row.lines()){
++   int at=item.text().indexOf(text,offset);if(at<0)at=offset;
++   markedLine(c,text,54,baseline,251,16,a.readableOn(a.INK,a.BG),false,found,row.index(),at);
++   offset=at+text.length();baseline+=21;}}
+   rect(c,12,l.addTop,308,l.addTop+50,rad,ThemeUi.selection(a));float plusY=l.addTop+25;p.setColor(accent);p.setStrokeWidth(3);p.setStrokeCap(Paint.Cap.ROUND);c.drawLine(148,plusY,172,plusY,p);c.drawLine(160,plusY-12,160,plusY+12,p);rect(c,12,l.finishTop,308,l.finishTop+44,rad,a.ACC);line(c,a.tr(R.string.checklist_finish),24,l.finishTop+28,272,16,a.readableOn(Color.WHITE,a.ACC),true);c.restore();
+  }
+  Target target(PhotoFlow f,float x,float y){for(int i=f.engine.photos.size()-1;i>=0;i--){PhotoFlowEngine.Placement p=f.engine.photos.get(i);if(!p.shape().contains(x,y))continue;PhotoRules.Hit hit=owner.hit(p.anchor().key());if(hit==null||hit.spec().list()==null)return null;PhotoGeometry.Shape shape=p.shape();PhotoGeometry.Point q=shape.local(x,y);ChecklistRules.Layout l=new ChecklistRules.Layout(hit.spec().list());return new Target(hit,l.action((float)((q.x()/shape.width()+.5)*ChecklistRules.LOGICAL_WIDTH),(float)((q.y()/shape.height()+.5)*l.height)));}return null;}
+diff --git a/app/src/main/java/ua/notatky/app/InlinePhoto.java b/app/src/main/java/ua/notatky/app/InlinePhoto.java
+index 1e89ff2b8229a8ccde913389fef28685cba72cc5..cedd3dc6a29bf64c4f064eb4fa4ac75e95ca6568 100644
+--- a/app/src/main/java/ua/notatky/app/InlinePhoto.java
++++ b/app/src/main/java/ua/notatky/app/InlinePhoto.java
+@@ -58,7 +58,7 @@ final class InlinePhoto {
+  int measuredHeight(int measuredWidth){if(!active())return 0;int width=Math.max(1,measuredWidth-field.getTotalPaddingLeft()-field.getTotalPaddingRight());PhotoFlow f=flow(width);int height=f.height();PhotoControls p=controls(f);if(p!=null)height=Math.max(height,(int)Math.ceil(p.toolbar.bottom)+a.dp(4));return height+field.getTotalPaddingTop()+field.getTotalPaddingBottom();}
+  int maxScroll(){return !active()||!a.editing?0:Math.max(0,measuredHeight(Math.max(field.getWidth(),available()+field.getTotalPaddingLeft()+field.getTotalPaddingRight()))-field.getHeight());}
+  static void drawImage(Canvas c,Bitmap b,PhotoRules.Spec s,PhotoGeometry.Shape shape,Paint p){c.save();c.translate((float)shape.cx(),(float)shape.cy());c.rotate(shape.angle());if(s.flip())c.scale(-1,1);RectF r=new RectF((float)-shape.width()/2,(float)-shape.height()/2,(float)shape.width()/2,(float)shape.height()/2);p.setStyle(Paint.Style.FILL);p.setColor(b==null?0xff777777:Color.WHITE);p.setFilterBitmap(true);if(b==null)c.drawRect(r,p);else c.drawBitmap(b,null,r,p);c.restore();}
+- boolean drawFlow(Canvas c){if(!active())return false;PhotoFlow f=current();c.save();c.translate(field.getTotalPaddingLeft(),field.getTotalPaddingTop());Rect clip=c.getClipBounds();for(PhotoFlowEngine.Placement placed:f.engine.photos){PhotoGeometry.Rect b=placed.shape().bounds();if(b.bottom()<clip.top||b.top()>clip.bottom)continue;if(placed.anchor().spec().list()!=null)checklist.draw(c,placed.anchor().spec(),placed.shape());else drawImage(c,bitmap(placed.anchor().spec().id()),placed.anchor().spec(),placed.shape(),imagePaint);}
++ boolean drawFlow(Canvas c){if(!active())return false;PhotoFlow f=current();c.save();c.translate(field.getTotalPaddingLeft(),field.getTotalPaddingTop());Rect clip=c.getClipBounds();for(PhotoFlowEngine.Placement placed:f.engine.photos){PhotoGeometry.Rect b=placed.shape().bounds();if(b.bottom()<clip.top||b.top()>clip.bottom)continue;if(placed.anchor().spec().list()!=null)checklist.draw(c,placed.anchor().spec(),placed.shape(),placed.anchor().key());else drawImage(c,bitmap(placed.anchor().spec().id()),placed.anchor().spec(),placed.shape(),imagePaint);}
+   ink.setColor(a.ACC);ink.setStyle(Paint.Style.FILL);int st=field.getSelectionStart(),en=field.getSelectionEnd();boolean focused=field.hasFocus()&&st>=0&&en>=0;
+   f.draw(c,Math.max(0,st),Math.max(0,en),focused&&a.editing&&selectedStart<0&&(SystemClock.uptimeMillis()/500)%2==0,focused&&selectionMode!=null,ink);
+   if(a.audio.moveId!=null){ink.setStyle(Paint.Style.STROKE);ink.setStrokeWidth(a.dp(1.5f));ink.setPathEffect(new DashPathEffect(new float[]{a.dp(5),a.dp(4)},0));for(PhotoFlowEngine.Slot slot:f.engine.slots){int pos=f.offsets.raw(slot.offset());if(pos<a.audio.moveStart||pos>a.audio.moveEnd)c.drawLine(0,slot.top()+a.dp(2),f.width,slot.top()+a.dp(2),ink);}ink.setPathEffect(null);ink.setStyle(Paint.Style.FILL);}
+@@ -66,7 +66,24 @@ final class InlinePhoto {
+  }
+  float contentX(float x){return x+field.getScrollX()-field.getTotalPaddingLeft();}float contentY(float y){return y+field.getScrollY()-field.getTotalPaddingTop();}
+  int offset(float localX,float localY){return current().offsetAt(contentX(localX),contentY(localY));}
++ boolean revealWidget(int rawStart,int itemIndex){
++  if(!active()||field.getWidth()<=0||field.getHeight()<=0)return false;
++  for(PhotoFlowEngine.Placement placement:current().engine.photos){
++   if(placement.anchor().key()!=rawStart||placement.anchor().spec().list()==null)continue;
++   ChecklistRules.Layout layout=new ChecklistRules.Layout(placement.anchor().spec().list());
++   float y=layout.header/2f;
++   if(itemIndex>=0&&itemIndex<layout.rows.size()){ChecklistRules.Row row=layout.rows.get(itemIndex);y=row.top()+row.height()/2f;}
++   PhotoGeometry.Shape shape=placement.shape();
++   PhotoGeometry.Point point=shape.at(0,(y/layout.height-.5)*shape.height());
++   int top=(int)point.y()+field.getTotalPaddingTop();
++   return revealBounds(top,top+a.dp(24));
++  }
++  return reveal(rawStart);
++ }
+  boolean reveal(int offset){if(!active()||field.getWidth()<=0||field.getHeight()<=0)return false;PhotoFlow.Caret p=current().caret(offset);int top=(int)p.y()+field.getTotalPaddingTop(),bottom=(int)Math.ceil(p.y()+p.height())+field.getTotalPaddingTop();
++  return revealBounds(top,bottom);
++ }
++ boolean revealBounds(int top,int bottom){
+   if(!a.editing&&a.readerScroll!=null){int old=a.readerScroll.getScrollY();if(top<old||bottom>old+a.readerScroll.getHeight()){a.readerScroll.smoothScrollTo(0,Math.max(0,top-a.dp(24)));return true;}return false;}
+   int old=field.getScrollY(),next=old;if(top<old)next=top-a.dp(6);else if(bottom>old+field.getHeight()-a.dp(8))next=bottom-field.getHeight()+a.dp(12);next=PhotoRules.clamp(next,0,maxScroll());if(old!=next){field.scrollTo(0,next);return true;}return false;
+  }
+diff --git a/app/src/main/java/ua/notatky/app/MainActivity.java b/app/src/main/java/ua/notatky/app/MainActivity.java
+index 6e7b106757737128076bfb97b725e292e0de6307..8bf34fee9c4d6ec26350bccbbad4f4ce657fbf23 100644
+--- a/app/src/main/java/ua/notatky/app/MainActivity.java
++++ b/app/src/main/java/ua/notatky/app/MainActivity.java
+@@ -1,7 +1,7 @@
+ package ua.notatky.app;
+ import android.app.*;import android.os.*;import android.content.*;import android.database.Cursor;import android.graphics.*;import android.graphics.drawable.GradientDrawable;import android.net.Uri;import android.text.*;import android.text.style.BackgroundColorSpan;import android.view.*;import android.widget.*;import java.util.*;import java.text.*;import java.io.*;import org.json.*;
+ public class MainActivity extends Activity {
+- int BG=0xff303030,CARD=0xff414141,INK=0xffeeeeee,ACC=0xff61d8cc,MUT=0xffc4c4c4,TOP=0xff212121,SECTION=0xff373737; FrameLayout screen; ListView homeScroll; int scrollY=0,scrollOffset=0; volatile int renderGeneration=0; final java.util.concurrent.ExecutorService listWorker=java.util.concurrent.Executors.newSingleThreadExecutor(); final java.util.concurrent.ExecutorService innerWorker=java.util.concurrent.Executors.newSingleThreadExecutor(); volatile int innerGeneration=0; boolean homeVisible=false,starOnly=false; String folderFilter=null; QuickSections.Kind quickSection=QuickSections.Kind.ALL; EditText titleEditor; ScrollView readerScroll; View drawerView; Store db; LinearLayout root,bar,list; EditText editor; long active=0,from=0,to=Long.MAX_VALUE; boolean trash=false,byEdit=false,fuzzy=true; String query=""; Set<String> closed=new HashSet<>(); Handler handler=new Handler(); Runnable pending; long coverId; String exportData; boolean jsonExport; int hitIndex; List<Search.Hit> hits=Collections.emptyList(); String inner=""; Locale uk, tutorialDeviceLocale; boolean dark;
++ int BG=0xff303030,CARD=0xff414141,INK=0xffeeeeee,ACC=0xff61d8cc,MUT=0xffc4c4c4,TOP=0xff212121,SECTION=0xff373737; FrameLayout screen; ListView homeScroll; int scrollY=0,scrollOffset=0; volatile int renderGeneration=0; final java.util.concurrent.ExecutorService listWorker=java.util.concurrent.Executors.newSingleThreadExecutor(); final java.util.concurrent.ExecutorService innerWorker=java.util.concurrent.Executors.newSingleThreadExecutor(); volatile int innerGeneration=0; boolean homeVisible=false,starOnly=false; String folderFilter=null; QuickSections.Kind quickSection=QuickSections.Kind.ALL; EditText titleEditor; View titleDivider; NoteSearchPanel noteSearchPanel; ScrollView readerScroll; LinearLayout searchPanel,searchResults; ScrollView searchResultsScroll; TextView searchCount; View drawerView; Store db; LinearLayout root,bar,list; EditText editor; long active=0,from=0,to=Long.MAX_VALUE; boolean trash=false,byEdit=false,fuzzy=true; String query=""; Set<String> closed=new HashSet<>(); Handler handler=new Handler(); Runnable pending; long coverId; String exportData; boolean jsonExport; int hitIndex; List<Search.Hit> hits=Collections.emptyList(); String inner=""; Locale uk, tutorialDeviceLocale; boolean dark;
+  InlineAudio audio; LinearLayout quickHistory; View textUndo,textRedo; boolean historyBusy; QuickHistorySession historySession=new QuickHistorySession(); View savedBanner; Runnable savedHide;
+  String tr(int id){return getString(id);}
+  @Override protected void attachBaseContext(Context base){super.attachBaseContext(Prefs.localized(base));}
+@@ -26,7 +26,7 @@ public class MainActivity extends Activity {
+  float uiSize(float sp){return sp*appearance.ui/100f;} float noteSize(float sp){return sp*appearance.note/100f;} float iconSize(float size){return size*appearance.icon/100f;} void face(TextView v,boolean bold){if(!appearance.effectiveFont().equals("system")||appearance.weight!=0)v.setTypeface(bold?appearanceBold:appearanceNormal);} int readableOn(int color,int background){return (appearance.styled()||appearance.encode().contains(";"))?ThemePalette.accessible(color,background):color;}
+  java.util.function.Consumer<String> fontResult; void selectAppearanceFont(java.util.function.Consumer<String> callback){fontResult=callback;Intent i=new Intent(Intent.ACTION_OPEN_DOCUMENT).setType("*/*").addCategory(Intent.CATEGORY_OPENABLE);try{startActivityForResult(i,93);}catch(Exception e){fontResult=null;toast(tr(R.string.appearance_font_error));}}
+  int appearanceActionFill(){return appearance.color(AppearanceStyle.BUTTON,dark);}
+- int dp(float n){return (int)(n*getResources().getDisplayMetrics().density+.5f);} LinearLayout column(){LinearLayout l=new LinearLayout(this);l.setOrientation(1);return l;} LinearLayout row(){LinearLayout l=new LinearLayout(this);l.setGravity(Gravity.CENTER_VERTICAL);return l;} GradientDrawable bg(int c,int r){return bgFor(appearance,c,r);} GradientDrawable bgFor(AppearanceStyle style,int c,int r){boolean pixel=style!=null&&style.pixel();GradientDrawable d=pixel&&r>=2&&Color.alpha(c)==255?new CyberFrame(c,style.color(AppearanceStyle.ACCENT,dark),style.color(AppearanceStyle.FOLDER,dark),dp(1),false):new GradientDrawable();d.setColor(c);d.setCornerRadius(pixel?0:dp(r));return d;} TextView text(String s,int size,int color){TextView t=new TextView(this);t.setText(s);t.setTextSize(uiSize(size));face(t,false);t.setTextColor(color);t.setPadding(dp(8),dp(7),dp(8),dp(7));return t;} Button button(String s,Runnable r){Button b=new Button(this);b.setText(s);b.setAllCaps(false);if(appearance.ui!=100)b.setTextSize(uiSize(14));face(b,false);b.setTextColor(readableOn(ACC,CARD));b.setBackgroundTintList(null);b.setBackground(new android.graphics.drawable.RippleDrawable(android.content.res.ColorStateList.valueOf(dark?0x33ffffff:0x22000000),bg(CARD,3),null));b.setMinHeight(dp(42));b.setMinimumHeight(dp(42));b.setPadding(dp(10),0,dp(10),0);b.setOnClickListener(v->r.run());return b;} void add(LinearLayout l,View v){l.addView(v,new LinearLayout.LayoutParams(-1,-2));} void flex(LinearLayout l,View v){l.addView(v,new LinearLayout.LayoutParams(0,-2,1));} void base(String title,Runnable back){checklistScreen=null;noteBackdrop=null;quickHistory=null;textUndo=null;textRedo=null;if(audio!=null)audio.detach();if(tour!=null)tour.screenChanged();innerGeneration++;renderGeneration++;homeVisible=false;syncGifCovers();drawerView=null;screen=new FrameLayout(this);root=column();root.setBackgroundColor(BG);screen.addView(root,new FrameLayout.LayoutParams(-1,-1));setContentView(screen);ThemeUi.screen(this,screen);bar=row();if(appearance.pixel())bar.setBackground(bg(TOP,4));else bar.setBackgroundColor(TOP);bar.setElevation(dp(2));bar.addView(icon(back==null?"menu":"back",back==null?tr(R.string.s047):tr(R.string.s018),back==null?this::drawer:back),new LinearLayout.LayoutParams(dp(52),dp(54)));TextView t=text(title,18,readableOn(titleInk,TOP));t.setPadding(dp(4),0,0,0);t.setMaxLines(2);if(title.contains("\n")){t.setTextSize(16);t.setLineSpacing(0,1);};flex(bar,t);root.addView(bar,new LinearLayout.LayoutParams(-1,dp(54)));}
++ int dp(float n){return (int)(n*getResources().getDisplayMetrics().density+.5f);} LinearLayout column(){LinearLayout l=new LinearLayout(this);l.setOrientation(1);return l;} LinearLayout row(){LinearLayout l=new LinearLayout(this);l.setGravity(Gravity.CENTER_VERTICAL);return l;} GradientDrawable bg(int c,int r){return bgFor(appearance,c,r);} GradientDrawable bgFor(AppearanceStyle style,int c,int r){boolean pixel=style!=null&&style.pixel();GradientDrawable d=pixel&&r>=2&&Color.alpha(c)==255?new CyberFrame(c,style.color(AppearanceStyle.ACCENT,dark),style.color(AppearanceStyle.FOLDER,dark),dp(1),false):new GradientDrawable();d.setColor(c);d.setCornerRadius(pixel?0:dp(r));return d;} TextView text(String s,int size,int color){TextView t=new TextView(this);t.setText(s);t.setTextSize(uiSize(size));face(t,false);t.setTextColor(color);t.setPadding(dp(8),dp(7),dp(8),dp(7));return t;} Button button(String s,Runnable r){Button b=new Button(this);b.setText(s);b.setAllCaps(false);if(appearance.ui!=100)b.setTextSize(uiSize(14));face(b,false);b.setTextColor(readableOn(ACC,CARD));b.setBackgroundTintList(null);b.setBackground(new android.graphics.drawable.RippleDrawable(android.content.res.ColorStateList.valueOf(dark?0x33ffffff:0x22000000),bg(CARD,3),null));b.setMinHeight(dp(42));b.setMinimumHeight(dp(42));b.setPadding(dp(10),0,dp(10),0);b.setOnClickListener(v->r.run());return b;} void add(LinearLayout l,View v){l.addView(v,new LinearLayout.LayoutParams(-1,-2));} void flex(LinearLayout l,View v){l.addView(v,new LinearLayout.LayoutParams(0,-2,1));} void base(String title,Runnable back){noteSearchPanel=null;highlightAction=null;widgetSearchHits=Collections.emptyMap();locatedHits=Collections.emptyList();checklistScreen=null;noteBackdrop=null;quickHistory=null;textUndo=null;textRedo=null;if(audio!=null)audio.detach();if(tour!=null)tour.screenChanged();innerGeneration++;renderGeneration++;homeVisible=false;syncGifCovers();drawerView=null;screen=new FrameLayout(this);root=column();root.setBackgroundColor(BG);screen.addView(root,new FrameLayout.LayoutParams(-1,-1));setContentView(screen);ThemeUi.screen(this,screen);bar=row();if(appearance.pixel())bar.setBackground(bg(TOP,4));else bar.setBackgroundColor(TOP);bar.setElevation(dp(2));bar.addView(icon(back==null?"menu":"back",back==null?tr(R.string.s047):tr(R.string.s018),back==null?this::drawer:back),new LinearLayout.LayoutParams(dp(52),dp(54)));TextView t=text(title,18,readableOn(titleInk,TOP));t.setPadding(dp(4),0,0,0);t.setMaxLines(2);if(title.contains("\n")){t.setTextSize(16);t.setLineSpacing(0,1);};flex(bar,t);root.addView(bar,new LinearLayout.LayoutParams(-1,dp(54)));}
+  View icon(String kind,String label,Runnable action){View v=new View(this){Paint p=new Paint(3);final PixelGlyph pixels=new PixelGlyph();protected void onDraw(Canvas output){super.onDraw(output);float glyph=Math.min(dp(iconSize(24)),Math.min(getWidth(),getHeight())*.94f);boolean retro=appearance.pixel();if(retro){Canvas pc=pixels.begin();int primary=kind.equals("fab")?ThemePalette.accessible(Color.WHITE,appearanceActionFill()):kind.equals("folder")?folderInk:iconInk;boolean drawn=PixelGlyph.draw(pc,kind,primary,ThemePalette.generate(primary,dark,true)[AppearanceStyle.FOLDER]);if(drawn){pixels.end(output,getWidth(),getHeight(),glyph);return;}pc.restore();}Canvas canvas=retro?pixels.begin():output;canvas.save();if(!retro){canvas.translate((getWidth()-glyph)/2f,(getHeight()-glyph)/2f);canvas.scale(glyph/24f,glyph/24f);}p.setAntiAlias(!retro);p.setColor(iconInk);p.setStrokeWidth(1.8f);p.setStrokeCap(Paint.Cap.ROUND);p.setStrokeJoin(Paint.Join.ROUND);p.setStyle(Paint.Style.STROKE);switch(kind){case "left":case "right":case "up":case "down":p.setStrokeWidth(2.5f);if(kind.equals("left")||kind.equals("right")){float outer=kind.equals("left")?15:9,inner=24-outer;canvas.drawLine(outer,5,inner,12,p);canvas.drawLine(inner,12,outer,19,p);}else{float outer=kind.equals("up")?15:9,inner=24-outer;canvas.drawLine(5,outer,12,inner,p);canvas.drawLine(12,inner,19,outer,p);}break;case "menu":for(int y:new int[]{6,12,18})canvas.drawLine(4,y,20,y,p);break;case "back":canvas.drawLine(5,12,20,12,p);canvas.drawLine(5,12,12,5,p);canvas.drawLine(5,12,12,19,p);break;case "calendar":canvas.drawRoundRect(3,5,21,21,2,2,p);canvas.drawLine(3,10,21,10,p);canvas.drawLine(8,3,8,7,p);canvas.drawLine(16,3,16,7,p);canvas.drawCircle(8,14,0.6f,p);canvas.drawCircle(12,14,0.6f,p);canvas.drawCircle(16,14,0.6f,p);break;case "search":canvas.drawCircle(10,10,6,p);canvas.drawLine(14.5f,14.5f,20,20,p);break;case "more":p.setStyle(Paint.Style.FILL);for(int y:new int[]{5,12,19})canvas.drawCircle(12,y,1.7f,p);break;case "close":canvas.drawLine(6,6,18,18,p);canvas.drawLine(18,6,6,18,p);break;case "trash":canvas.drawLine(4,6,20,6,p);canvas.drawLine(9,3,15,3,p);canvas.drawLine(9,3,8,6,p);canvas.drawLine(15,3,16,6,p);Path bin=new Path();bin.moveTo(6,6);bin.lineTo(7,20);bin.quadTo(7,21,9,21);bin.lineTo(15,21);bin.quadTo(17,21,17,20);bin.lineTo(18,6);canvas.drawPath(bin,p);canvas.drawLine(10,10,10,17,p);canvas.drawLine(14,10,14,17,p);break;case "check":canvas.drawLine(4,12,9,17,p);canvas.drawLine(9,17,20,6,p);break;case "minus":canvas.drawLine(5,12,19,12,p);break;case "plus":case "fab":if(kind.equals("fab"))p.setColor(!appearance.styled()?Color.WHITE:ThemePalette.accessible(Color.WHITE,appearanceActionFill()));canvas.drawLine(5,12,19,12,p);canvas.drawLine(12,5,12,19,p);break;case "customize":{for(int yy:new int[]{6,12,18})canvas.drawLine(4,yy,20,yy,p);p.setStyle(Paint.Style.FILL);canvas.drawCircle(9,6,2,p);canvas.drawCircle(15,12,2,p);canvas.drawCircle(10,18,2,p);p.setStyle(Paint.Style.STROKE);break;}case "image":canvas.drawRoundRect(3,3,21,21,2,2,p);canvas.drawCircle(8,8,2,p);canvas.drawLine(4,18,10,12,p);canvas.drawLine(10,12,14,16,p);canvas.drawLine(14,16,18,10,p);canvas.drawLine(18,10,21,13,p);break;case "edit":{Path pencil=new Path();pencil.moveTo(3,21);pencil.lineTo(4.5f,15.2f);pencil.lineTo(16.6f,3.1f);pencil.quadTo(18,1.7f,19.4f,3.1f);pencil.lineTo(20.9f,4.6f);pencil.quadTo(22.3f,6,20.9f,7.4f);pencil.lineTo(8.8f,19.5f);pencil.close();canvas.drawPath(pencil,p);canvas.drawLine(14.7f,5,19,9.3f,p);canvas.drawLine(4.5f,15.2f,8.8f,19.5f,p);break;}case "folder":if(retro){PixelGlyph.folder(canvas,folderInk);break;}canvas.drawRoundRect(3,7,21,19,1,1,p);canvas.drawLine(3,7,3,4,p);canvas.drawLine(3,4,10,4,p);canvas.drawLine(10,4,13,7,p);break;case "undo":case "redo":if(kind.equals("redo")){canvas.translate(24,0);canvas.scale(-1,1);}canvas.drawLine(4,10,10,4,p);canvas.drawLine(4,10,10,15,p);Path curve=new Path();curve.moveTo(4,10);curve.cubicTo(15,7,20,12,20,18);canvas.drawPath(curve,p);break;case "star":Path star=new Path();for(int i=0;i<10;i++){double a=-Math.PI/2+i*Math.PI/5;float rr=i%2==0?10:4.5f;float x=12+(float)Math.cos(a)*rr,y=12+(float)Math.sin(a)*rr;if(i==0)star.moveTo(x,y);else star.lineTo(x,y);}star.close();canvas.drawPath(star,p);break;case "alarm":canvas.drawCircle(12,13,8,p);canvas.drawLine(12,8,12,13,p);canvas.drawLine(12,13,16,15,p);canvas.drawLine(3,5,7,2,p);canvas.drawLine(17,2,21,5,p);break;case "audio":canvas.drawLine(9,5,9,17,p);canvas.drawLine(9,5,20,3,p);canvas.drawLine(20,3,20,15,p);canvas.drawOval(3,14,9,20,p);canvas.drawOval(14,12,20,18,p);break;case "info":canvas.drawCircle(12,12,9,p);canvas.drawLine(12,11,12,17,p);canvas.drawPoint(12,7,p);break;}if(retro){p.setStyle(Paint.Style.FILL);p.setAlpha(150);if(kind.equals("calendar")){canvas.drawRect(7,17,9,18,p);canvas.drawRect(15,17,17,18,p);}else if(kind.equals("search")){canvas.drawRect(7,6,9,8,p);}p.setAlpha(255);}canvas.restore();if(retro)pixels.end(output,getWidth(),getHeight(),glyph);}};v.setContentDescription(label);v.setFocusable(true);v.setOnClickListener(x->action.run());android.util.TypedValue tv=new android.util.TypedValue();getTheme().resolveAttribute(android.R.attr.selectableItemBackgroundBorderless,tv,true);if(tv.resourceId!=0)v.setBackgroundResource(tv.resourceId);return v;}
+  void toggleFlag(long id,String key){flush();try(Cursor c=db.one("notes",id)){if(!c.moveToFirst())return;db.update("notes",id,val(key,Store.n(c,key)==0?1:0));}if(tour!=null)tour.flag(id,key);if(homeVisible){rememberScroll();render();}else if(active==id){for(int j=0;j<root.getChildCount();j++){View child=root.getChildAt(j);if(child instanceof LinearLayout l){for(int k=0;k<l.getChildCount();k++)if(l.getChildAt(k) instanceof FlagView f&&f.key.equals(key)){f.selected=!f.selected;f.setContentDescription(tr(f.key.equals("starred")?(f.selected?R.string.unstar_note:R.string.star_note):(f.selected?R.string.unpin_note:R.string.pin_note)));f.invalidate();}}}}}
+  View flagIcon(boolean star,boolean selected,String label,Runnable action){FlagView v=new FlagView(star,selected);v.setContentDescription(label);v.setFocusable(true);v.setOnClickListener(x->action.run());return v;}
+@@ -171,57 +171,87 @@ public class MainActivity extends Activity {
+  interface DateDone{void accept(long n);} void date(long initial,boolean time,DateDone cb){Calendar c=Calendar.getInstance();c.setTimeInMillis(initial);new DatePickerDialog(this,(v,y,m,d)->{c.set(y,m,d);if(time)new TimePickerDialog(this,(t,h,min)->{c.set(Calendar.HOUR_OF_DAY,h);c.set(Calendar.MINUTE,min);c.set(Calendar.SECOND,0);c.set(Calendar.MILLISECOND,0);cb.accept(c.getTimeInMillis());},c.get(Calendar.HOUR_OF_DAY),c.get(Calendar.MINUTE),true).show();else{c.set(Calendar.HOUR_OF_DAY,0);c.set(Calendar.MINUTE,0);c.set(Calendar.SECOND,0);c.set(Calendar.MILLISECOND,0);cb.accept(c.getTimeInMillis());}},c.get(Calendar.YEAR),c.get(Calendar.MONTH),c.get(Calendar.DAY_OF_MONTH)).show();}long end(long n,int field){Calendar c=Calendar.getInstance();c.setTimeInMillis(n);c.add(field,1);return c.getTimeInMillis()-1;}void dateFilter(){choose(tr(R.string.s020),new String[]{tr(R.string.s021),tr(R.string.s022),tr(R.string.s023),tr(R.string.s024),tr(R.string.s025)},i->{if(i==4){from=0;to=Long.MAX_VALUE;render();return;}date(System.currentTimeMillis(),false,n->{Calendar c=Calendar.getInstance();c.setTimeInMillis(n);if(i==1)c.set(Calendar.DAY_OF_MONTH,1);if(i==2)c.set(Calendar.DAY_OF_YEAR,1);from=c.getTimeInMillis();if(i==3)date(n,false,x->{to=end(x,Calendar.DAY_OF_MONTH);if(to<from){from=0;to=Long.MAX_VALUE;toast(tr(R.string.s026));}render();});else{to=end(from,i==0?Calendar.DAY_OF_MONTH:i==1?Calendar.MONTH:Calendar.YEAR);render();}});});}
+  void open(long id){openEditor(id,false);}
+  boolean editing=false,applyingHistory=false; ArrayDeque<String> undo=new ArrayDeque<>(),redo=new ArrayDeque<>();String prevText=""; long createdDraft=0;
+- void openEditor(long id,boolean edit){flush();final int resumeCursor=edit&&!editing&&active==id?visibleReaderOffset():0;if(active!=id){editorSaved=false;editorInitial=EditorSaveState.capture(this,id);}String body,noteTitle,folder;long created,edited;boolean pin,starred;try(Cursor c=db.one("notes",id)){if(!c.moveToFirst()||Store.n(c,"deleted")!=0){home();return;}body=Store.s(c,"body");noteTitle=Store.s(c,"title");folder=Store.s(c,"folder");created=Store.n(c,"created");edited=Store.n(c,"edited");pin=Store.n(c,"pinned")!=0;starred=Store.n(c,"starred")!=0;}String initialSearch=createdDraft==id?"":active==id?inner:query;active=id;editing=edit;useStyle(globalAppearance.forItem(CardLayouts.note(id)));ThemeUi.bars(this);inner=initialSearch;undo.clear();redo.clear();prevText=body;if(createdDraft!=id)createdDraft=0;PhotoRules.Hit standaloneList=ChecklistRules.standalone(body);if(standaloneList!=null){checklistScreen=new ChecklistScreen(this,id,standaloneList,body,noteTitle,folder,pin,starred,created,edited);return;}base(edit?"":day(created)+"\n"+cap(fmt(created,"EEEE"))+", "+fmt(created,"HH:mm"),this::finishEditor);if(edit){bar.removeViewAt(0);bar.addView(icon("check",tr(R.string.s067),this::finishEditor),0,new LinearLayout.LayoutParams(dp(52),dp(54)));tool("undo",tr(R.string.undo),()->history(false));textUndo=bar.getChildAt(bar.getChildCount()-1);tool("redo",tr(R.string.redo),()->history(true));textRedo=bar.getChildAt(bar.getChildCount()-1);refreshTextHistory();}else{tool("edit",tr(R.string.s069),()->openEditor(id,true));}tool("customize",tr(R.string.individual_note),()->IndividualAppearanceEditor.open(this,id,null));tool("search",tr(R.string.s028),()->prompt(tr(R.string.s028),inner,q->{inner=q;highlight();}));more(()->editorOptions(bar.getChildAt(bar.getChildCount()-1),id));
+- LinearLayout nav=row();TextView count=text("",14,ACC);count.setSingleLine(true);count.setMinHeight(dp(28));flex(nav,count);
+- // Retain search navigation handlers for future UI work, but do not display the arrow buttons.
+- View searchUp=button("↑",()->jump(-1,count)),searchDown=button("↓",()->jump(1,count));searchUp.setVisibility(View.GONE);searchDown.setVisibility(View.GONE);nav.addView(searchUp);nav.addView(searchDown);add(root,nav);nav.setVisibility(inner.trim().isEmpty()?View.GONE:View.VISIBLE);
+- titleEditor=new EditText(this);titleEditor.setSingleLine(true);titleEditor.setTextSize(noteSize(17));titleEditor.setTypeface(null,Typeface.BOLD);face(titleEditor,true);titleEditor.setTextColor(readableOn(titleInk,BG));titleEditor.setHintTextColor(MUT);titleEditor.setHint(tr(R.string.title_hint));titleEditor.setBackgroundColor(Color.TRANSPARENT);titleEditor.setPadding(dp(16),dp(12),dp(16),dp(3));titleEditor.setText(noteTitle);if(edit||!noteTitle.isEmpty())add(root,titleEditor);titleEditor.setFocusable(edit);titleEditor.setFocusableInTouchMode(edit);if(!edit)titleEditor.setOnClickListener(v->openEditor(id,true));
++ void openEditor(long id,boolean edit){flush();final int resumeCursor=edit&&!editing&&active==id?visibleReaderOffset():0;if(active!=id){editorSaved=false;editorInitial=EditorSaveState.capture(this,id);}String body,noteTitle,folder;long created,edited;boolean pin,starred;try(Cursor c=db.one("notes",id)){if(!c.moveToFirst()||Store.n(c,"deleted")!=0){home();return;}body=Store.s(c,"body");noteTitle=Store.s(c,"title");folder=Store.s(c,"folder");created=Store.n(c,"created");edited=Store.n(c,"edited");pin=Store.n(c,"pinned")!=0;starred=Store.n(c,"starred")!=0;}String initialSearch=createdDraft==id?"":active==id?inner:query;active=id;editing=edit;useStyle(globalAppearance.forItem(CardLayouts.note(id)));ThemeUi.bars(this);inner=initialSearch;undo.clear();redo.clear();prevText=body;if(createdDraft!=id)createdDraft=0;PhotoRules.Hit standaloneList=ChecklistRules.standalone(body);if(standaloneList!=null){checklistScreen=new ChecklistScreen(this,id,standaloneList,body,noteTitle,folder,pin,starred,created,edited);return;}base(edit?"":day(created)+"\n"+cap(fmt(created,"EEEE"))+", "+fmt(created,"HH:mm"),this::finishEditor);if(edit){bar.removeViewAt(0);bar.addView(icon("check",tr(R.string.s067),this::finishEditor),0,new LinearLayout.LayoutParams(dp(52),dp(54)));tool("undo",tr(R.string.undo),()->history(false));textUndo=bar.getChildAt(bar.getChildCount()-1);tool("redo",tr(R.string.redo),()->history(true));textRedo=bar.getChildAt(bar.getChildCount()-1);refreshTextHistory();}else{tool("edit",tr(R.string.s069),()->openEditor(id,true));}tool("customize",tr(R.string.individual_note),()->IndividualAppearanceEditor.open(this,id,null));tool("search",tr(R.string.s028),()->toggleNoteSearch());more(()->editorOptions(bar.getChildAt(bar.getChildCount()-1),id));
++   buildNoteSearchPanel();
++ titleEditor=new EditText(this);titleEditor.setSingleLine(true);titleEditor.setTextSize(noteSize(17));titleEditor.setTypeface(null,Typeface.BOLD);face(titleEditor,true);titleEditor.setTextColor(readableOn(titleInk,BG));titleEditor.setHintTextColor(MUT);titleEditor.setHint(tr(R.string.title_hint));titleEditor.setBackgroundColor(Color.TRANSPARENT);titleEditor.setPadding(dp(16),dp(12),dp(16),dp(3));titleDivider=null;titleEditor.setText(noteTitle);if(edit||!noteTitle.isEmpty()){add(root,titleEditor);titleDivider=new View(this);titleDivider.setBackgroundColor(SECTION);LinearLayout.LayoutParams dividerParams=new LinearLayout.LayoutParams(-1,dp(1));dividerParams.setMargins(dp(16),dp(3),dp(16),dp(5));root.addView(titleDivider,dividerParams);}titleEditor.setFocusable(edit);titleEditor.setFocusableInTouchMode(edit);if(!edit)titleEditor.setOnClickListener(v->openEditor(id,true));
+  editor=audio.newField();editor.setTextColor(readableOn(INK,BG));editor.setHintTextColor(MUT);editor.setHint(tr(R.string.note_hint));editor.setTextSize(noteSize(17));editor.setGravity(Gravity.TOP|Gravity.LEFT);editor.setBackgroundColor(Color.TRANSPARENT);editor.setPadding(dp(16),dp(edit?4:12),dp(16),dp(12));editor.setInputType(android.text.InputType.TYPE_CLASS_TEXT|android.text.InputType.TYPE_TEXT_FLAG_MULTI_LINE|android.text.InputType.TYPE_TEXT_FLAG_CAP_SENTENCES);face(editor,false);if(appearance.pixel()&&appearance.font.equals("system"))editor.setTypeface(AppearanceFonts.type(this,appearance.noteFont(),appearance.weight==1?Typeface.BOLD:Typeface.NORMAL));editor.setText(body);readerScroll=null;if(!edit){editor.setShowSoftInputOnFocus(false);editor.setCursorVisible(false);editor.setKeyListener(null);editor.setTextIsSelectable(true);editor.setVerticalScrollBarEnabled(false);readerScroll=new ScrollView(this);readerScroll.setFillViewport(true);readerScroll.addView(editor,new ScrollView.LayoutParams(-1,-2));root.addView(readerScroll,new LinearLayout.LayoutParams(-1,0,1));}else{root.addView(editor,new LinearLayout.LayoutParams(-1,0,1));editor.setCursorVisible(true);editor.setVerticalScrollBarEnabled(true);}
+  installNoteBackground(id);
+  LinearLayout bottom=row();if(appearance.pixel())bottom.setBackground(bg(bottomColor,4));else bottom.setBackgroundColor(bottomColor);View sep=new View(this);sep.setBackgroundColor(SECTION);root.addView(sep,new LinearLayout.LayoutParams(-1,dp(1)));TextView folderText=text(folder.isEmpty()?tr(R.string.no_folder):folder,14,readableOn(folderInk,bottomColor));folderText.setOnClickListener(v->assignFolder(id));flex(bottom,folderText);View star=flagIcon(true,starred,tr(starred?R.string.unstar_note:R.string.star_note),()->toggleFlag(id,"starred"));bottom.addView(star,new LinearLayout.LayoutParams(dp(46),dp(48)));bottom.addView(flagIcon(false,pin,tr(pin?R.string.unpin_note:R.string.pin_note),()->toggleFlag(id,"pinned")),new LinearLayout.LayoutParams(dp(46),dp(48)));bottom.addView(icon("alarm",tr(R.string.s011),()->{flush();String t=titleEditor.getText().toString();if(t.isEmpty())t=AudioRules.plain(editor.getText().toString(),tr(R.string.audio_title)).split("\n",2)[0];reminderEdit(0,id,t,System.currentTimeMillis()+3600000,0);}),new LinearLayout.LayoutParams(dp(42),dp(48)));bottom.addView(icon("info",tr(R.string.details),()->new ThemeUi.Builder(this).setTitle(tr(R.string.details)).setMessage(day(created)+" "+fmt(created,"HH:mm")+tr(R.string.s029)+fmt(edited,"dd.MM.yyyy HH:mm")).setPositiveButton(tr(R.string.s058),null).show()),new LinearLayout.LayoutParams(dp(42),dp(48)));bottom.addView(icon("audio",tr(R.string.audio_title),()->audio.menu()),new LinearLayout.LayoutParams(dp(40),dp(48)));bottom.addView(icon("image",tr(R.string.photo_add),()->audio.photo.menu()),new LinearLayout.LayoutParams(dp(40),dp(48)));bottom.addView(ChecklistWidget.launchButton(this,()->audio.photo.checklist.createEmbedded()),new LinearLayout.LayoutParams(dp(40),dp(48)));add(root,bottom);
+- if(edit){TextWatcher watcher=new TextWatcher(){public void beforeTextChanged(CharSequence s,int st,int c,int a){}public void onTextChanged(CharSequence s,int st,int before,int count){}public void afterTextChanged(Editable e){String b=editor.getText().toString();if(!applyingHistory&&!b.equals(prevText)){if(prevText.length()<100000){undo.push(prevText);while(undo.size()>30)undo.removeLast();}redo.clear();}prevText=b;refreshTextHistory();if(pending!=null)handler.removeCallbacks(pending);String t=titleEditor.getText().toString();pending=()->saveBoth(id,b,t);handler.postDelayed(pending,250);if(!inner.isEmpty()){innerGeneration++;clearSearchSpans(editor);clearSearchSpans(titleEditor);hits=Collections.emptyList();locatedHits=Collections.emptyList();if(searchRefresh!=null)handler.removeCallbacks(searchRefresh);final EditText current=editor;searchRefresh=()->{if(editor==current&&current.isAttachedToWindow()&&!inner.isEmpty())highlight(false);};handler.postDelayed(searchRefresh,350);}}};editor.addTextChangedListener(watcher);titleEditor.addTextChangedListener(watcher);editor.requestFocus();editor.setSelection(createdDraft!=0?editor.length():Math.min(resumeCursor,editor.length()));if(resumeCursor>0){final EditText resumedEditor=editor;editor.post(()->{if(editor==resumedEditor&&resumedEditor.isAttachedToWindow()&&resumedEditor.getSelectionEnd()==resumeCursor)resumedEditor.bringPointIntoView(resumeCursor);});}if(createdDraft!=0)editor.post(()->((android.view.inputmethod.InputMethodManager)getSystemService(INPUT_METHOD_SERVICE)).showSoftInput(editor,android.view.inputmethod.InputMethodManager.SHOW_IMPLICIT));}else{root.setFocusableInTouchMode(true);root.requestFocus();}
++ if(edit){TextWatcher watcher=new TextWatcher(){public void beforeTextChanged(CharSequence s,int st,int c,int a){}public void onTextChanged(CharSequence s,int st,int before,int count){}public void afterTextChanged(Editable e){String b=editor.getText().toString();if(!applyingHistory&&!b.equals(prevText)){if(prevText.length()<100000){undo.push(prevText);while(undo.size()>30)undo.removeLast();}redo.clear();}prevText=b;refreshTextHistory();if(pending!=null)handler.removeCallbacks(pending);String t=titleEditor.getText().toString();pending=()->saveBoth(id,b,t);handler.postDelayed(pending,250);if(!inner.isEmpty()){innerGeneration++;clearSearchSpans(editor);clearSearchSpans(titleEditor);hits=Collections.emptyList();locatedHits=Collections.emptyList();widgetSearchHits=Collections.emptyMap();if(searchRefresh!=null)handler.removeCallbacks(searchRefresh);final EditText current=editor;searchRefresh=()->{if(editor==current&&current.isAttachedToWindow()&&!inner.isEmpty())highlight(false);};handler.postDelayed(searchRefresh,350);}}};editor.addTextChangedListener(watcher);titleEditor.addTextChangedListener(watcher);editor.requestFocus();editor.setSelection(createdDraft!=0?editor.length():Math.min(resumeCursor,editor.length()));if(resumeCursor>0){final EditText resumedEditor=editor;editor.post(()->{if(editor==resumedEditor&&resumedEditor.isAttachedToWindow()&&resumedEditor.getSelectionEnd()==resumeCursor)resumedEditor.bringPointIntoView(resumeCursor);});}if(createdDraft!=0)editor.post(()->((android.view.inputmethod.InputMethodManager)getSystemService(INPUT_METHOD_SERVICE)).showSoftInput(editor,android.view.inputmethod.InputMethodManager.SHOW_IMPLICIT));}else{root.setFocusableInTouchMode(true);root.requestFocus();}
+  audio.attach(editor,id);
+  if(tour!=null){tour.save=bar.getChildAt(0);tour.star=star;tour.pin=bottom.getChildAt(2);tour.alarm=bottom.getChildAt(3);tour.refresh();}
+- highlightAction=()->{int visibility=inner.trim().isEmpty()?View.GONE:View.VISIBLE;if(nav.getVisibility()!=visibility)nav.setVisibility(visibility);count.setText(hits.size()+tr(R.string.s030));if(!hits.isEmpty()){if(autoSearchRefresh)count.setText("1 / "+hits.size());else jump(0,count);}};if(!inner.trim().isEmpty())highlight(!edit);}
++ highlightAction=()->renderNoteSearchResults();if(!inner.trim().isEmpty())highlight(!edit);}
+  // Preserve the reading location when entering edit mode; never jump to an old search hit on entry.
+  int visibleReaderOffset(){if(editor==null||readerScroll==null)return 0;int y=readerScroll.getScrollY();if(y<=0)return 0;if(audio.photo.active())return audio.photo.offset(editor.getTotalPaddingLeft(),y);android.text.Layout l=editor.getLayout();return l==null?0:l.getLineStart(l.getLineForVertical(Math.max(0,y-editor.getTotalPaddingTop())));}
+- void installNoteBackground(long id){NoteBackgrounds.Spec spec=appearance.backgrounds.get(id);if(!spec.enabled()||spec.opacity()==0)return;int text=readableOn(INK,BG),title=readableOn(titleInk,BG),hint=readableOn(MUT,BG);if(AppearanceStyle.contrast(hint,BG)<4.5)hint=AppearanceStyle.readable(BG);int opacity=NoteBackgrounds.safeOpacity(spec.opacity(),BG,text,title,hint);if(opacity==0)return;FrameLayout area=new FrameLayout(this);LinearLayout content=column();View field=readerScroll==null?editor:readerScroll;int at=root.indexOfChild(field);if(titleEditor.getParent()==root){at=root.indexOfChild(titleEditor);root.removeView(titleEditor);add(content,titleEditor);}root.removeView(field);content.addView(field,new LinearLayout.LayoutParams(-1,0,1));titleEditor.setHintTextColor(hint);editor.setHintTextColor(hint);noteBackdrop=new NoteBackdrop(this,id,spec,BG,opacity);area.addView(noteBackdrop,new FrameLayout.LayoutParams(-1,-1));area.addView(content,new FrameLayout.LayoutParams(-1,-1));root.addView(area,at,new LinearLayout.LayoutParams(-1,0,1));}
++ void installNoteBackground(long id){NoteBackgrounds.Spec spec=appearance.backgrounds.get(id);if(!spec.enabled()||spec.opacity()==0)return;int text=readableOn(INK,BG),title=readableOn(titleInk,BG),hint=readableOn(MUT,BG);if(AppearanceStyle.contrast(hint,BG)<4.5)hint=AppearanceStyle.readable(BG);int opacity=NoteBackgrounds.safeOpacity(spec.opacity(),BG,text,title,hint);if(opacity==0)return;FrameLayout area=new FrameLayout(this);LinearLayout content=column();View field=readerScroll==null?editor:readerScroll;int at=root.indexOfChild(field);if(titleEditor.getParent()==root){at=root.indexOfChild(titleEditor);root.removeView(titleEditor);add(content,titleEditor);if(titleDivider!=null&&titleDivider.getParent()==root){root.removeView(titleDivider);content.addView(titleDivider);}}root.removeView(field);content.addView(field,new LinearLayout.LayoutParams(-1,0,1));titleEditor.setHintTextColor(hint);editor.setHintTextColor(hint);noteBackdrop=new NoteBackdrop(this,id,spec,BG,opacity);area.addView(noteBackdrop,new FrameLayout.LayoutParams(-1,-1));area.addView(content,new FrameLayout.LayoutParams(-1,-1));root.addView(area,at,new LinearLayout.LayoutParams(-1,0,1));}
+  void history(boolean forward){ArrayDeque<String> src=forward?redo:undo,dst=forward?undo:redo;if(src.isEmpty()||editor==null)return;dst.push(editor.getText().toString());applyingHistory=true;editor.setText(src.pop());editor.setSelection(editor.length());applyingHistory=false;refreshTextHistory();}
+  boolean editorSaved;
+  void saveBoth(long id,String b,String t){ContentValues v=val("body",b);v.put("title",t);v.put("edited",System.currentTimeMillis());int changed=db.getWritableDatabase().update("notes",v,"id=? AND (body IS NOT ? OR title IS NOT ?)",new String[]{""+id,b,t});if(changed>0&&active==id)editorSaved=true;pending=null;}
+  void finishEditor(){if(checklistScreen!=null)checklistScreen.commitPending();if(tour!=null)tour.saved(active);flush();if(createdDraft!=0&&!EditorSaveState.customized(globalAppearance,createdDraft)&&editor!=null&&editor.length()==0&&titleEditor.length()==0){int removed=db.getWritableDatabase().delete("notes","id=? AND emoji='' AND photo='' AND pinned=0 AND starred=0 AND folder='' AND NOT EXISTS (SELECT 1 FROM reminders WHERE note=?)",new String[]{""+createdDraft,""+createdDraft});if(removed>0){editorSaved=false;editorInitial=null;}}boolean saved=active!=0&&(editorInitial==null?editorSaved:editorInitial.changed(this,active,editorSaved));editorInitial=null;editorSaved=false;createdDraft=0;home();if(saved)showSavedBanner();}
+  void editorOptions(View anchor,long id){popup(anchor,new String[]{tr(R.string.s037),tr(R.string.folders),tr(R.string.s035),tr(R.string.s011),tr(R.string.s038),tr(R.string.s039),tr(R.string.s040),tr(R.string.s036),tr(R.string.s041),tr(R.string.s042),tr(R.string.toggle_star),tr(R.string.audio_title),tr(R.string.undo_last),tr(R.string.redo_last),tr(R.string.note_background_this)},i->{if(i==14){NoteBackgroundEditor.individual(this,id);return;}if(i==11){audio.menu();return;}if(i==12){undoLast();return;}if(i==13){redoLast();return;}if(i==1){assignFolder(id);return;}int[] map={2,-1,0,6,3,4,5,1,7,8,10};noteAction(id,map[i]);});}
+ 
+- Runnable highlightAction,searchRefresh; boolean autoSearchRefresh=false;
+- record LocatedHit(Search.Hit hit,boolean title){}
+- List<LocatedHit> locatedHits=Collections.emptyList();
++ Runnable highlightAction,searchRefresh;
++ List<NoteSearch.Match> locatedHits=Collections.emptyList(); Map<Integer,List<NoteSearch.Match>> widgetSearchHits=Collections.emptyMap();
+  void clearSearchSpans(EditText field){if(field==null)return;Editable e=field.getText();for(BackgroundColorSpan span:e.getSpans(0,e.length(),BackgroundColorSpan.class))e.removeSpan(span);}
+- void highlight(){highlight(true);}
++ void highlight(){highlight(false);}
+  void highlight(boolean navigate){
+   if(editor==null||titleEditor==null)return;
+   final EditText bodyView=editor,titleView=titleEditor;final String body=bodyView.getText().toString(),title=titleView.getText().toString(),q=inner;final long noteId=active;final int generation=++innerGeneration;
+-  clearSearchSpans(bodyView);clearSearchSpans(titleView);hits=Collections.emptyList();locatedHits=Collections.emptyList();hitIndex=0;
+-  if(q.trim().isEmpty()){if(highlightAction!=null)highlightAction.run();return;}
++  clearSearchSpans(bodyView);clearSearchSpans(titleView);widgetSearchHits=Collections.emptyMap();bodyView.invalidate();hits=Collections.emptyList();locatedHits=Collections.emptyList();hitIndex=-1;
++  if(highlightAction!=null)highlightAction.run();
++  if(q.trim().isEmpty())return;
+   innerWorker.execute(()->{
+-   if(generation!=innerGeneration)return;
+-   Search.Query prepared=new Search.Query(q,true);java.util.function.BooleanSupplier cancelled=()->generation!=innerGeneration||Thread.currentThread().isInterrupted();
+-   ArrayList<LocatedHit> result=new ArrayList<>();for(Search.Hit h:prepared.find(title,cancelled))result.add(new LocatedHit(h,true));for(Search.Hit h:prepared.find(AudioRules.searchable(body),cancelled))result.add(new LocatedHit(h,false));if(cancelled.getAsBoolean())return;
+-   result.sort(Comparator.comparingInt((LocatedHit h)->h.hit.score()).reversed().thenComparing(h->!h.title).thenComparingInt(h->h.hit.start()));
+-   runOnUiThread(()->{if(isDestroyed()||generation!=innerGeneration||active!=noteId||editor!=bodyView||titleEditor!=titleView||!bodyView.isAttachedToWindow())return;
++   java.util.function.BooleanSupplier cancelled=()->generation!=innerGeneration||Thread.currentThread().isInterrupted();
++   List<NoteSearch.Match> result=NoteSearch.find(title,body,new Search.Query(q,true),cancelled);
++   if(cancelled.getAsBoolean())return;
++   runOnUiThread(()->{
++    if(isDestroyed()||generation!=innerGeneration||active!=noteId||editor!=bodyView||titleEditor!=titleView||!bodyView.isAttachedToWindow())return;
+     if(!body.contentEquals(bodyView.getText())||!title.contentEquals(titleView.getText()))return;
+-    ArrayList<Search.Hit> found=new ArrayList<>();for(LocatedHit location:result){Search.Hit h=location.hit;Editable e=(location.title?titleView:bodyView).getText();e.setSpan(new BackgroundColorSpan(h.score()==100?(dark?0xff42685f:0xffb1e6dc):(dark?0xff61522f:0xffffe2a0)),h.start(),h.end(),33);found.add(h);}
+-    hits=found;locatedHits=result;hitIndex=0;autoSearchRefresh=!navigate;if(highlightAction!=null)highlightAction.run();autoSearchRefresh=false;
++    ArrayList<Search.Hit> found=new ArrayList<>();Map<Integer,List<NoteSearch.Match>> widgets=new HashMap<>();
++    for(NoteSearch.Match location:result){
++     if(location.widget()){widgets.computeIfAbsent(location.start(),k->new ArrayList<>()).add(location);}else{
++      Editable e=(location.title()?titleView:bodyView).getText();
++      e.setSpan(new BackgroundColorSpan(location.score()==100?(dark?0xff42685f:0xffb1e6dc):(dark?0xff61522f:0xffffe2a0)),location.start(),location.end(),33);
++     }
++     found.add(new Search.Hit(location.start(),location.end(),location.score()));
++    }
++    widgetSearchHits=widgets;bodyView.invalidate();hits=found;locatedHits=result;hitIndex=-1;
++    if(highlightAction!=null)highlightAction.run();
++    if(navigate&&!result.isEmpty())jump(1,null);
+    });
+   });
+  }
+- void jump(int delta,TextView count){if(hits.isEmpty()||locatedHits.isEmpty())return;hitIndex=Math.floorMod(hitIndex+delta,locatedHits.size());LocatedHit location=locatedHits.get(hitIndex);Search.Hit h=location.hit;EditText field=location.title?titleEditor:editor;if(field==null||h.end()>field.length())return;
+-  if(!location.title||editing)field.requestFocus();field.setSelection(h.start(),h.end());
+-  if(!location.title&&audio.photo.active())audio.photo.reveal(h.start());else if(!location.title&&readerScroll!=null){android.text.Layout l=editor.getLayout();if(l!=null)readerScroll.smoothScrollTo(0,Math.max(0,l.getLineTop(l.getLineForOffset(h.start()))-dp(24)));}else field.bringPointIntoView(h.start());
+-  count.setText((hitIndex+1)+" / "+locatedHits.size());
++
++ void buildNoteSearchPanel(){
++  noteSearchPanel=new NoteSearchPanel(this,inner,q->{inner=q;highlight();},
++   delta->jump(delta,null),index->{if(index>=0&&index<locatedHits.size()){hitIndex=index;jump(0,null);}});
++  root.addView(noteSearchPanel,new LinearLayout.LayoutParams(-1,-2));noteSearchPanel.setVisibility(View.GONE);
++ }
++ void toggleNoteSearch(){
++  if(noteSearchPanel==null)return;
++  if(noteSearchPanel.getVisibility()==View.VISIBLE){noteSearchPanel.setVisibility(View.GONE);((android.view.inputmethod.InputMethodManager)getSystemService(INPUT_METHOD_SERVICE)).hideSoftInputFromWindow(noteSearchPanel.input.getWindowToken(),0);return;}
++  noteSearchPanel.setVisibility(View.VISIBLE);noteSearchPanel.input.requestFocus();noteSearchPanel.input.setSelection(noteSearchPanel.input.length());
++  ((android.view.inputmethod.InputMethodManager)getSystemService(INPUT_METHOD_SERVICE)).showSoftInput(noteSearchPanel.input,android.view.inputmethod.InputMethodManager.SHOW_IMPLICIT);
++  renderNoteSearchResults();
+  }
++ void renderNoteSearchResults(){if(noteSearchPanel!=null)noteSearchPanel.update(locatedHits,hitIndex,!inner.trim().isEmpty());}
++ void jump(int delta,TextView count){
++  if(locatedHits.isEmpty())return;
++  hitIndex=hitIndex<0?(delta<0?locatedHits.size()-1:0):Math.floorMod(hitIndex+delta,locatedHits.size());
++  NoteSearch.Match location=locatedHits.get(hitIndex);EditText field=location.title()?titleEditor:editor;
++  if(field==null||location.end()>field.length())return;
++  // Selecting the match does not move focus away from the search input.
++  if(location.widget())field.setSelection(location.start());else field.setSelection(location.start(),location.end());
++  if(location.widget()&&audio.photo.active())audio.photo.revealWidget(location.start(),location.itemIndex());
++  else if(!location.title()&&audio.photo.active())audio.photo.reveal(location.start());
++  else if(!location.title()&&readerScroll!=null){android.text.Layout l=editor.getLayout();if(l!=null)readerScroll.smoothScrollTo(0,Math.max(0,l.getLineTop(l.getLineForOffset(location.start()))-dp(24)));}
++  else if(!location.title()||editing)field.bringPointIntoView(location.start());
++  if(count!=null)count.setText((hitIndex+1)+" / "+locatedHits.size());renderNoteSearchResults();
++ }
++
+  void save(long id,String b){ContentValues v=val("body",b);v.put("edited",System.currentTimeMillis());db.update("notes",id,v);pending=null;}void flush(){if(pending!=null){handler.removeCallbacks(pending);pending.run();pending=null;}}@Override protected void onResume(){super.onResume();if(!Prefs.languageLocale(this).equals(uk)||!Prefs.deviceLocale(this).equals(tutorialDeviceLocale)){flush();recreate();return;}resumed=true;syncGifCovers();refreshTrashInBackground();handler.removeCallbacks(trashTicker);handler.postDelayed(trashTicker,60000);if(tour!=null&&hasWindowFocus())tour.focus(true);}
+  @Override public void onWindowFocusChanged(boolean focus){super.onWindowFocusChanged(focus);if(tour!=null)tour.focus(focus);if(focus)refreshQuickHistory();}
+- @Override protected void onPause(){if(audio!=null)audio.pause();if(tour!=null)tour.focus(false);resumed=false;handler.removeCallbacks(trashTicker);syncGifCovers();flush();super.onPause();}@Override public void onBackPressed(){if(audio!=null&&audio.cancelMove())return;if(tour!=null&&tour.active()){tour.finish();return;}if(drawerView!=null){closeDrawer();return;}if(!settingsPage.isEmpty()){if(settingsPage.equals("main"))leaveSettings();else showSettingsPage("main");return;}if(active!=0)finishEditor();else if(homeVisible&&!query.isEmpty()){query="";home();}else if(!homeVisible||trash||quickSection!=QuickSections.Kind.ALL||folderFilter!=null)setSection(false,false,null);else super.onBackPressed();}
++ @Override protected void onPause(){if(audio!=null)audio.pause();if(tour!=null)tour.focus(false);resumed=false;handler.removeCallbacks(trashTicker);syncGifCovers();flush();super.onPause();}@Override public void onBackPressed(){if(audio!=null&&audio.cancelMove())return;if(tour!=null&&tour.active()){tour.finish();return;}if(drawerView!=null){closeDrawer();return;}if(!settingsPage.isEmpty()){if(settingsPage.equals("main"))leaveSettings();else showSettingsPage("main");return;}if(active!=0&&checklistScreen!=null&&checklistScreen.searchPanel.getVisibility()==View.VISIBLE){checklistScreen.toggleSearch();return;}if(active!=0&&checklistScreen==null&&noteSearchPanel!=null&&noteSearchPanel.getVisibility()==View.VISIBLE){toggleNoteSearch();return;}if(active!=0)finishEditor();else if(homeVisible&&!query.isEmpty()){query="";home();}else if(!homeVisible||trash||quickSection!=QuickSections.Kind.ALL||folderFilter!=null)setSection(false,false,null);else super.onBackPressed();}
+  void moveToTrash(long id){confirm(tr(R.string.s046),()->{flush();rememberScroll();db.update("notes",id,val("deleted",1));trashChanged();if(active==id)home();else if(homeVisible)render();toast(tr(R.string.trash_moved));});}
+  void trashChanged(){TrashReceiver.schedule(this,db);ReminderReceiver.all(this);}
+  final Runnable trashTicker=new Runnable(){public void run(){if(!resumed||isDestroyed())return;if(homeVisible&&trash&&drawerView==null)refreshTrashInBackground();handler.postDelayed(this,60000);}};
+diff --git a/app/src/main/java/ua/notatky/app/NoteSearch.java b/app/src/main/java/ua/notatky/app/NoteSearch.java
+new file mode 100644
+index 0000000000000000000000000000000000000000..4749bf1f16e60029087e246d90153b61c9984732
+--- /dev/null
++++ b/app/src/main/java/ua/notatky/app/NoteSearch.java
+@@ -0,0 +1,71 @@
++package ua.notatky.app;
++
++import java.util.*;
++import java.util.function.BooleanSupplier;
++import java.util.regex.Matcher;
++
++/** Search locations in the original editor text, including labels stored inside list markers. */
++final class NoteSearch {
++    record Match(boolean title, int start, int end, int score, String text,
++                 int from, int to, boolean widget, int itemIndex) {}
++    record Excerpt(String text, int start, int end) {}
++    private record ObjectRange(int start, int end, ChecklistRules.Data list) {}
++
++    static List<Match> find(String title, String body, Search.Query query, BooleanSupplier cancelled) {
++        ArrayList<Match> out = new ArrayList<>();
++        addText(out, title, 0, true, query, cancelled);
++        ArrayList<ObjectRange> objects = new ArrayList<>();
++        for (PhotoRules.Hit h : PhotoRules.hits(body))
++            objects.add(new ObjectRange(h.start(), h.end(), h.spec().list()));
++        Matcher audio = AudioRules.MARKER.matcher(body);
++        while (audio.find()) objects.add(new ObjectRange(audio.start(), audio.end(), null));
++        objects.sort(Comparator.comparingInt(ObjectRange::start));
++        int pos = 0;
++        for (ObjectRange object : objects) {
++            if (cancelled.getAsBoolean()) return Collections.emptyList();
++            if (object.start < pos) continue;
++            addText(out, body.substring(pos, object.start), pos, false, query, cancelled);
++            if (object.list != null) {
++                addLabel(out, object.list.name(), object, -1, query, cancelled);
++                for (int i=0;i<object.list.items().size();i++)
++                    addLabel(out, object.list.items().get(i).text(), object, i, query, cancelled);
++            }
++            pos = object.end;
++        }
++        addText(out, body.substring(pos), pos, false, query, cancelled);
++        return cancelled.getAsBoolean() ? Collections.emptyList() : out;
++    }
++
++    private static void addText(List<Match> out, String text, int offset, boolean title,
++                                Search.Query query, BooleanSupplier cancelled) {
++        ArrayList<Search.Hit> hits = new ArrayList<>(query.find(text, cancelled));
++        hits.sort(Comparator.comparingInt(Search.Hit::start).thenComparingInt(Search.Hit::end));
++        for (Search.Hit h : hits)
++            out.add(new Match(title, offset + h.start(), offset + h.end(), h.score(), text,
++                    h.start(), h.end(), false, -2));
++    }
++
++    private static void addLabel(List<Match> out, String text, ObjectRange object, int itemIndex,
++                                 Search.Query query, BooleanSupplier cancelled) {
++        ArrayList<Search.Hit> hits = new ArrayList<>(query.find(text, cancelled));
++        hits.sort(Comparator.comparingInt(Search.Hit::start));
++        for (Search.Hit h : hits)
++            out.add(new Match(false, object.start, object.end, h.score(), text, h.start(), h.end(), true, itemIndex));
++    }
++
++    static Excerpt excerpt(Match hit) {
++        String s = hit.text;
++        int a = Math.max(0, hit.from - 38), b = Math.min(s.length(), hit.to + 58);
++        if (a > 0 && Character.isLowSurrogate(s.charAt(a))) a--;
++        if (b < s.length() && b > 0 && Character.isHighSurrogate(s.charAt(b - 1))) b++;
++        StringBuilder text = new StringBuilder();
++        if (a > 0) text.append('…');
++        int start = text.length() + hit.from - a, end = text.length() + hit.to - a;
++        for (int i = a; i < b; i++) {
++            char c = s.charAt(i);
++            text.append(Character.isWhitespace(c) ? ' ' : c);
++        }
++        if (b < s.length()) text.append('…');
++        return new Excerpt(text.toString(), start, end);
++    }
++}
+diff --git a/app/src/main/java/ua/notatky/app/NoteSearchPanel.java b/app/src/main/java/ua/notatky/app/NoteSearchPanel.java
+new file mode 100644
+index 0000000000000000000000000000000000000000..4f4beeb892694f06f57413534dc539f5abc8c02a
+--- /dev/null
++++ b/app/src/main/java/ua/notatky/app/NoteSearchPanel.java
+@@ -0,0 +1,70 @@
++package ua.notatky.app;
++
++import android.text.*;
++import android.text.style.BackgroundColorSpan;
++import android.view.*;
++import android.widget.*;
++import java.util.*;
++import java.util.function.*;
++
++/** Search controls shared by ordinary notes and the standalone checklist screen. */
++final class NoteSearchPanel extends LinearLayout {
++    final MainActivity a;
++    final EditText input;
++    final TextView count, empty;
++    final ListView list;
++    final Results adapter = new Results();
++    List<NoteSearch.Match> matches = Collections.emptyList();
++    int selected = -1;
++    NoteSearchPanel(MainActivity a, String query, Consumer<String> changed, IntConsumer navigate, IntConsumer select) {
++        super(a); this.a=a;
++        setOrientation(VERTICAL);setPadding(a.dp(12),a.dp(4),a.dp(12),a.dp(6));setBackgroundColor(a.TOP);
++        LinearLayout controls=a.row();
++        input=new EditText(a);input.setSingleLine(true);input.setTextSize(a.noteSize(16));
++        input.setTextColor(a.INK);input.setHintTextColor(a.MUT);input.setHint(a.tr(R.string.s028));
++        input.setBackgroundColor(android.graphics.Color.TRANSPARENT);
++        input.setPadding(a.dp(6),a.dp(4),a.dp(6),a.dp(4));input.setText(query);a.flex(controls,input);
++        controls.addView(a.icon("close",a.tr(R.string.cover_clear),()->{input.setText("");input.requestFocus();}),
++                new LayoutParams(a.dp(40),a.dp(44)));
++        count=a.text("0",13,a.ACC);count.setGravity(Gravity.CENTER);count.setPadding(0,0,0,0);
++        controls.addView(count,new LayoutParams(a.dp(56),-2));
++        TextView prev=a.text("↑",20,a.ACC), next=a.text("↓",20,a.ACC);
++        prev.setGravity(Gravity.CENTER);next.setGravity(Gravity.CENTER);
++        prev.setContentDescription(a.tr(R.string.note_search_previous));
++        next.setContentDescription(a.tr(R.string.note_search_next));
++        prev.setOnClickListener(v->navigate.accept(-1));next.setOnClickListener(v->navigate.accept(1));
++        controls.addView(prev,new LayoutParams(a.dp(40),a.dp(44)));
++        controls.addView(next,new LayoutParams(a.dp(40),a.dp(44)));addView(controls,new LayoutParams(-1,-2));
++        empty=a.text(a.tr(R.string.note_search_empty),14,a.MUT);addView(empty,new LayoutParams(-1,-2));
++        list=new ListView(a);list.setDivider(null);list.setAdapter(adapter);
++        list.setOnItemClickListener((parent,view,position,id)->select.accept(position));
++        addView(list,new LayoutParams(-1,a.dp(168)));
++        input.addTextChangedListener(new TextWatcher(){
++            public void beforeTextChanged(CharSequence s,int start,int count,int after){}
++            public void onTextChanged(CharSequence s,int start,int before,int count){}
++            public void afterTextChanged(Editable e){changed.accept(e.toString());}
++        });
++        update(Collections.emptyList(),-1,false);
++    }
++    void update(List<NoteSearch.Match> found,int index,boolean hasQuery){
++        matches=found;selected=index;
++        count.setText(hasQuery?(index<0?"0":Integer.toString(index+1))+" / "+found.size():"0");
++        empty.setVisibility(hasQuery&&found.isEmpty()?VISIBLE:GONE);
++        list.setVisibility(found.isEmpty()?GONE:VISIBLE);adapter.notifyDataSetChanged();
++    }
++    final class Results extends BaseAdapter {
++        public int getCount(){return matches.size();}
++        public Object getItem(int i){return matches.get(i);}
++        public long getItemId(int i){return i;}
++        public View getView(int i,View old,ViewGroup parent){
++            TextView item=old instanceof TextView?(TextView)old:a.text("",14,a.INK);
++            NoteSearch.Excerpt e=NoteSearch.excerpt(matches.get(i));
++            SpannableString s=new SpannableString(e.text());
++            s.setSpan(new BackgroundColorSpan(a.dark?0xff42685f:0xffb1e6dc),e.start(),e.end(),Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
++            item.setText(TextUtils.concat((i+1)+". ",s));item.setMaxLines(2);
++            item.setEllipsize(TextUtils.TruncateAt.END);item.setPadding(a.dp(10),a.dp(8),a.dp(10),a.dp(8));
++            item.setBackground(a.bg(i==selected?a.TOP:a.CARD,4));
++            item.setLayoutParams(new AbsListView.LayoutParams(-1,-2));return item;
++        }
++    }
++}
+diff --git a/app/src/main/res/values-de/note_search.xml b/app/src/main/res/values-de/note_search.xml
+new file mode 100644
+index 0000000000000000000000000000000000000000..343c72ebf1a0c6947a968e4bc660de670e2729cb
+--- /dev/null
++++ b/app/src/main/res/values-de/note_search.xml
+@@ -0,0 +1,6 @@
++<?xml version="1.0" encoding="utf-8"?>
++<resources>
++    <string name="note_search_previous">Vorheriger Treffer</string>
++    <string name="note_search_next">Nächster Treffer</string>
++    <string name="note_search_empty">Keine Treffer gefunden</string>
++</resources>
+diff --git a/app/src/main/res/values-en/note_search.xml b/app/src/main/res/values-en/note_search.xml
+new file mode 100644
+index 0000000000000000000000000000000000000000..bab19c08608d0d7fa56bda2eee060353c8650700
+--- /dev/null
++++ b/app/src/main/res/values-en/note_search.xml
+@@ -0,0 +1,6 @@
++<?xml version="1.0" encoding="utf-8"?>
++<resources>
++    <string name="note_search_previous">Previous match</string>
++    <string name="note_search_next">Next match</string>
++    <string name="note_search_empty">No matches found</string>
++</resources>
+diff --git a/app/src/main/res/values-ru/note_search.xml b/app/src/main/res/values-ru/note_search.xml
+new file mode 100644
+index 0000000000000000000000000000000000000000..34ae217a155a191fe08d493ad784b21c89089dee
+--- /dev/null
++++ b/app/src/main/res/values-ru/note_search.xml
+@@ -0,0 +1,6 @@
++<?xml version="1.0" encoding="utf-8"?>
++<resources>
++    <string name="note_search_previous">Предыдущее совпадение</string>
++    <string name="note_search_next">Следующее совпадение</string>
++    <string name="note_search_empty">Совпадений не найдено</string>
++</resources>
+diff --git a/app/src/main/res/values-uk/note_search.xml b/app/src/main/res/values-uk/note_search.xml
+new file mode 100644
+index 0000000000000000000000000000000000000000..bfa780a2e91d658a60b5a629e6c1da63de280f38
+--- /dev/null
++++ b/app/src/main/res/values-uk/note_search.xml
+@@ -0,0 +1,6 @@
++<?xml version="1.0" encoding="utf-8"?>
++<resources>
++    <string name="note_search_previous">Попередній збіг</string>
++    <string name="note_search_next">Наступний збіг</string>
++    <string name="note_search_empty">Збігів не знайдено</string>
++</resources>
+diff --git a/app/src/main/res/values/note_search.xml b/app/src/main/res/values/note_search.xml
+new file mode 100644
+index 0000000000000000000000000000000000000000..bfa780a2e91d658a60b5a629e6c1da63de280f38
+--- /dev/null
++++ b/app/src/main/res/values/note_search.xml
+@@ -0,0 +1,6 @@
++<?xml version="1.0" encoding="utf-8"?>
++<resources>
++    <string name="note_search_previous">Попередній збіг</string>
++    <string name="note_search_next">Наступний збіг</string>
++    <string name="note_search_empty">Збігів не знайдено</string>
++</resources>
+diff --git a/tests/NoteSearchTest.java b/tests/NoteSearchTest.java
+new file mode 100644
+index 0000000000000000000000000000000000000000..a8e290e8d2422a5d6afd3abd5ca20e39aa2b9f03
+--- /dev/null
++++ b/tests/NoteSearchTest.java
+@@ -0,0 +1,46 @@
++package ua.notatky.app;
++
++import java.util.*;
++
++public class NoteSearchTest {
++    static int checks;
++    static void check(boolean ok,String label) {
++        if(!ok)throw new AssertionError(label);
++        checks++;
++    }
++    static List<NoteSearch.Match> find(String title,String body,String q) {
++        return NoteSearch.find(title,body,new Search.Query(q,true),()->false);
++    }
++    public static void main(String[] args) {
++        var m=find("Hello title","hello\nworld HELLO","hello");
++        check(m.size()==3,"all title and body occurrences");
++        check(m.get(0).title()&&m.get(0).start()==0&&!m.get(1).title()&&m.get(2).start()==12,"document order and raw offsets");
++        check(find("","nothing","unrelated").isEmpty(),"no results");
++        check(find("hello","hello","  ").isEmpty(),"clear query");
++        check(find("","Deutsche Sprache","Sprache Deutsche").size()==1,"reordered words");
++        check(find("","Реинкарнация тяжёлого рыцаря","тяжёлый рицарь").size()==1,"fuzzy words");
++        String s="😀  before\n\t  hello  after";
++        var hit=find("",s,"hello").get(0);
++        var excerpt=NoteSearch.excerpt(hit);
++        check(excerpt.text().substring(excerpt.start(),excerpt.end()).equals("hello"),"excerpt offsets after whitespace and emoji");
++        String id="0123456789abcdef0123456789abcdef";
++        var data=new ChecklistRules.Data("Shopping",false,List.of(
++            new ChecklistRules.Item("Milk milk",0),new ChecklistRules.Item("Bread",1)));
++        String marker=PhotoRules.Spec.checklist(id,data,100,500,0).marker();
++        String body="before milk "+marker+" after milk "+AudioRules.marker(id);
++        m=find("Milk",body,"milk");
++        check(m.size()==5,"ordinary text and individual checklist occurrences");
++        check(m.get(0).title()&&!m.get(1).widget()&&m.get(2).widget()&&m.get(2).itemIndex()==0,"checklist location");
++        check(m.get(2).start()==body.indexOf(marker)&&m.get(2).end()==body.indexOf(marker)+marker.length(),"widget uses marker bounds");
++        check(m.get(4).start()==body.indexOf("milk",body.indexOf(marker)+marker.length()),"offset after marker");
++        check(find("",body,id).isEmpty(),"hidden media identifiers excluded");
++        check(find("",body,"Shopping").get(0).itemIndex()==-1,"list name");
++        check(find("",body,"Bread").get(0).itemIndex()==1,"list item");
++        check(NoteSearch.find("hello",body,new Search.Query("hello",true),()->true).isEmpty(),"cancellation");
++        String longText="x".repeat(90)+" 😀 hello "+"y".repeat(100);
++        excerpt=NoteSearch.excerpt(find("",longText,"hello").get(0));
++        check(excerpt.text().startsWith("…")&&excerpt.text().endsWith("…")&&
++            excerpt.text().substring(excerpt.start(),excerpt.end()).equals("hello"),"bounded context");
++        System.out.println("NoteSearchTest: "+checks+" checks passed");
++    }
++}
+diff --git a/tests/note_search_locales_test.py b/tests/note_search_locales_test.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..b6c08bee476517692cccbff258a11a66977af3a4
+--- /dev/null
++++ b/tests/note_search_locales_test.py
+@@ -0,0 +1,10 @@
++from pathlib import Path
++import xml.etree.ElementTree as ET
++
++root = Path(__file__).resolve().parents[1] / "app/src/main/res"
++expected = {"note_search_previous", "note_search_next", "note_search_empty"}
++for locale in ("values", "values-uk", "values-ru", "values-en", "values-de"):
++    entries = ET.parse(root / locale / "note_search.xml").getroot()
++    strings = {e.attrib["name"]: (e.text or "").strip() for e in entries}
++    assert set(strings) == expected and all(strings.values()), locale
++    print(locale, len(strings), "strings")
