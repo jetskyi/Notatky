@@ -47,7 +47,7 @@ final class ChecklistScreen {
   if(index<0||index>=matches.size())return;
   matchIndex=index;int row=matches.get(index).itemIndex()+1;
   if(row>=0&&row<searchRows.size()){View v=searchRows.get(row);scroll.post(()->{if(current())scroll.smoothScrollTo(0,Math.max(0,v.getTop()-a.dp(12)));});}
-  searchPanel.update(matches,matchIndex,!search.trim().isEmpty());
+  searchPanel.update(matches,matchIndex,!search.trim().isEmpty());a.dismissNoteSearchPopup();
  }
  void render(){String draft=draftEntry==null?null:draftEntry.getText().toString();draftEntry=null;draftRow=null;content.removeAllViews();checks.clear();searchRows.clear();prepared=search.trim().isEmpty()?null:new Search.Query(search,true);ChecklistRules.Data data=spec.list();
   LinearLayout heading=a.row();TextView name=a.text(data.name().isEmpty()?a.tr(R.string.checklist_name):data.name(),24,a.readableOn(data.name().isEmpty()?a.MUT:a.INK,a.BG));name.setTypeface(name.getTypeface(),Typeface.BOLD);name.setText(highlighted(data.name().isEmpty()?a.tr(R.string.checklist_name):data.name(),heading));a.flex(heading,name);heading.addView(a.icon("edit",a.tr(R.string.checklist_edit_list),()->{commitPending();ChecklistWidget.editContents(a,spec.list(),this::change);}),new LinearLayout.LayoutParams(a.dp(48),a.dp(48)));a.add(content,heading);searchRows.add(heading);
