@@ -19,7 +19,7 @@ final class ChecklistScreen {
   a.editor=new EditText(a);a.editor.setText(body);a.titleEditor=new EditText(a);a.titleEditor.setText(noteTitle);a.readerScroll=null;
   a.tool("undo",a.tr(R.string.undo),()->history(false));backStep=a.bar.getChildAt(a.bar.getChildCount()-1);a.tool("redo",a.tr(R.string.redo),()->history(true));forwardStep=a.bar.getChildAt(a.bar.getChildCount()-1);
   a.tool("customize",a.tr(R.string.individual_note),()->{commitPending();IndividualAppearanceEditor.open(a,id,null);});a.tool("search",a.tr(R.string.s028),this::toggleSearch);a.more(()->{commitPending();a.noteMenu(id);});
-  scroll=new ScrollView(a);scroll.setFillViewport(true);content=a.column();content.setPadding(a.dp(12),a.dp(12),a.dp(12),a.dp(12));scroll.addView(content,new ScrollView.LayoutParams(-1,-2));scroll.setOnScrollChangeListener((View v,int x,int y,int ox,int oy)->{if(y!=oy&&a.noteSearchMode)a.exitNoteSearchMode();});
+  scroll=new NoteSearchScrollView(a);scroll.setFillViewport(true);content=a.column();content.setPadding(a.dp(12),a.dp(12),a.dp(12),a.dp(12));scroll.addView(content,new ScrollView.LayoutParams(-1,-2));
   searchPanel=new NoteSearchPanel(a,search,q->{search=q;matchIndex=-1;render();},this::nextMatch,index->{selectMatch(index);a.dismissNoteSearchPopup();});
 
   a.root.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
