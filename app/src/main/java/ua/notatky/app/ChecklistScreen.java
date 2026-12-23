@@ -19,7 +19,7 @@ final class ChecklistScreen {
   a.editor=new EditText(a);a.editor.setText(body);a.titleEditor=new EditText(a);a.titleEditor.setText(noteTitle);a.readerScroll=null;
   a.tool("undo",a.tr(R.string.undo),()->history(false));backStep=a.bar.getChildAt(a.bar.getChildCount()-1);a.tool("redo",a.tr(R.string.redo),()->history(true));forwardStep=a.bar.getChildAt(a.bar.getChildCount()-1);
   a.tool("customize",a.tr(R.string.individual_note),()->{commitPending();IndividualAppearanceEditor.open(a,id,null);});a.tool("search",a.tr(R.string.s028),this::toggleSearch);a.more(()->{commitPending();a.noteMenu(id);});
-  scroll=new NoteSearchScrollView(a);scroll.setFillViewport(true);content=a.column();content.setPadding(a.dp(12),a.dp(12),a.dp(12),a.dp(12));scroll.addView(content,new ScrollView.LayoutParams(-1,-2));
+  scroll=new ScrollView(a);scroll.setFillViewport(true);content=a.column();content.setPadding(a.dp(12),a.dp(12),a.dp(12),a.dp(12));scroll.addView(content,new ScrollView.LayoutParams(-1,-2));
   searchPanel=new NoteSearchPanel(a,search,q->{search=q;matchIndex=-1;render();},this::nextMatch,index->{selectMatch(index);a.dismissNoteSearchPopup();});
 
   a.root.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
@@ -36,8 +36,8 @@ final class ChecklistScreen {
  void refreshStatus(){backStep.setVisibility(undo.isEmpty()?View.GONE:View.VISIBLE);forwardStep.setVisibility(redo.isEmpty()?View.GONE:View.VISIBLE);ChecklistRules.Progress p=spec.list().progress();greenCount.setText("✓ "+p.done());redCount.setText("✕ "+p.skipped());totalCount.setText((p.done()+p.skipped())+" / "+p.total());progressBar.setContentDescription((p.done()+p.skipped())+" / "+p.total());progressBar.invalidate();for(int i=0;i<checks.size();i++){View v=checks.get(i);ChecklistRules.Item item=spec.list().items().get(i);v.setContentDescription(item.text()+" — "+a.tr(item.state()==ChecklistRules.DONE?R.string.checklist_state_done:item.state()==ChecklistRules.SKIPPED?R.string.checklist_state_skipped:R.string.checklist_state_pending));v.invalidate();}}
  CharSequence highlighted(String text,View row){if(prepared==null)return text;List<Search.Hit> hits=prepared.find(text,()->false);if(hits.isEmpty())return text;SpannableString result=new SpannableString(text);for(Search.Hit hit:hits)if(hit.start()>=0&&hit.end()<=text.length()&&hit.end()>hit.start())result.setSpan(new BackgroundColorSpan(a.dark?0xff61522f:0xffffe2a0),hit.start(),hit.end(),Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);return result;}
  void toggleSearch(){
-  if(a.noteSearchMode){if(a.noteSearchPopup!=null&&a.noteSearchPopup.isShowing())a.dismissNoteSearchPopup();else a.showNoteSearchPopup(searchPanel);return;}
-  a.inner=search;a.enterNoteSearchMode(searchPanel);
+  if(a.noteSearchPopup!=null&&a.noteSearchPopup.isShowing()){a.dismissNoteSearchPopup();return;}
+  a.showNoteSearchPopup(searchPanel);
  }
  void nextMatch(int delta){
   if(matches.isEmpty())return;
